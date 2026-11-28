@@ -183,4 +183,43 @@ describe('Customer Auth Logic & UI', () => {
 
     expect(updateSpy).toHaveBeenCalledWith('user-1', { full_name: 'Farhan Baru' });
   });
+
+  it('renders responsive joined metadata without truncation and randomizes DiceBear avatar', async () => {
+    const avatarSpy = vi.spyOn(AuthService, 'updateMyAvatarSeed').mockResolvedValue(undefined);
+
+    vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      session: { access_token: 'tok', user: { id: 'user-1' } } as never,
+      user: {
+        id: 'user-1',
+        email: 'farhanefendi71@gmail.com',
+        created_at: '2026-11-26T00:00:00Z',
+        user_metadata: { full_name: 'Farhan' },
+      } as never,
+      profile: null,
+      isAdmin: false,
+      isLoading: false,
+      isUnauthorizedUser: false,
+      signIn: vi.fn(),
+      signInCustomer: vi.fn(),
+      signOut: vi.fn(),
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
+    });
+
+    const user = userEvent.setup();
+    renderInApp('/account');
+
+    const joinedEl = screen.getByText(/Bergabung/i);
+    expect(joinedEl.className).not.toContain('truncate');
+    expect(joinedEl.parentElement?.className).not.toContain('truncate');
+
+    const avatarImg = await screen.findByRole('img', { name: 'Foto profil Farhan' });
+    const initialSrc = avatarImg.getAttribute('src');
+    expect(initialSrc).toMatch(/^data:image\/svg\+xml/);
+
+    await user.click(screen.getByRole('button', { name: 'Acak foto profil' }));
+
+    expect(avatarSpy).toHaveBeenCalledTimes(1);
+    const updatedImg = await screen.findByRole('img', { name: 'Foto profil Farhan' });
+    expect(updatedImg.getAttribute('src')).not.toBe(initialSrc);
+  });
 });

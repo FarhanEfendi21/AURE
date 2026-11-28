@@ -18,6 +18,7 @@ export default defineConfig({
         'icons/icon-maskable-512.png',
       ],
       manifest: {
+        id: '/',
         name: 'AURE — CURATED PRELOVED GOODS',
         short_name: 'AURE',
         description:

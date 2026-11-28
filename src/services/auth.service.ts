@@ -191,3 +191,18 @@ export async function updateMyProfile(
 
   return data as UserProfile;
 }
+
+export async function updateMyAvatarSeed(avatarSeed: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Tidak dapat memperbarui foto profil saat offline.');
+  }
+
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.auth.updateUser({
+    data: { avatar_seed: avatarSeed.trim() },
+  });
+
+  if (error) {
+    throw new Error(mapSupabaseError(error, 'Gagal memperbarui foto profil.'));
+  }
+}

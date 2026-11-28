@@ -16,7 +16,7 @@ export function PwaUpdatePrompt() {
       .then(({ registerSW }) => {
         if (cancelled) return;
         const updateSW = registerSW({
-          immediate: false,
+          immediate: true,
           onNeedRefresh() {
             if (!cancelled) {
               setNeedRefresh(true);
@@ -39,7 +39,7 @@ export function PwaUpdatePrompt() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 right-4 z-50 mx-auto max-w-md rounded-[14px] border border-[#E5E7EB] bg-white p-4 shadow-lg dark:border-white/[0.1] dark:bg-[#141418]"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-4 z-50 mx-auto max-w-md rounded-[14px] border border-[#E5E7EB] bg-white p-4 shadow-lg dark:border-white/[0.1] dark:bg-[#141418] lg:bottom-4"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">

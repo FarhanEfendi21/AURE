@@ -87,29 +87,25 @@ export function RealtimeClock() {
     <div
       role="group"
       aria-label={t('home.localTimeLabel')}
-      className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full border border-[#E7E5E0] bg-white/85 px-3 py-1 text-[11px] leading-tight shadow-[0_1px_2px_rgba(24,24,27,0.03)] backdrop-blur-[2px] dark:border-white/[0.08] dark:bg-[#131317]/90 dark:shadow-none sm:px-3.5 sm:text-xs"
+      className="inline-flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 leading-tight"
     >
-      <span className="relative flex h-1.5 w-1.5 shrink-0" aria-hidden="true">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500/50 motion-reduce:hidden dark:bg-emerald-400/45" />
-        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-      </span>
-
       <time
         dateTime={now.toISOString()}
-        className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 tabular-nums"
+        className="inline-flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 tabular-nums"
       >
-        <span className="text-[#6B6860] dark:text-[#A1A1AA]">{dateLabel}</span>
-        <span
-          aria-hidden="true"
-          className="h-2.5 w-px shrink-0 bg-[#DFDCD5] dark:bg-white/[0.12]"
-        />
+        <span className="font-display-serif text-xs sm:text-[13px] font-normal tracking-[0.015em] text-[#7A7770] dark:text-[#8E8E98]">
+          {dateLabel}
+        </span>
+        <span aria-hidden="true" className="text-xs text-[#C8C4BC] dark:text-white/25">
+          ·
+        </span>
         <span className="sr-only"> · </span>
-        <span className="inline-flex items-baseline gap-1 font-medium tracking-[0.02em] text-[#18181B] dark:text-[#F4F4F5]">
-          <span>
+        <span className="inline-flex items-baseline gap-1.5">
+          <span className="font-display-serif text-xs sm:text-[13px] font-normal tracking-[0.04em] text-[#27272A] dark:text-[#E4E4E7]">
             {hours}:{minutes}
-            <span className="text-[#6B6860] dark:text-[#A1A1AA]">:{seconds}</span>
+            <span className="text-[#8A8780] dark:text-[#71717A]">:{seconds}</span>
           </span>
-          <span className="text-[10px] font-medium tracking-[0.08em] uppercase text-[#8C8880] dark:text-[#71717A]">
+          <span className="text-[10px] font-normal tracking-[0.14em] uppercase text-[#9A968E] dark:text-[#71717A]">
             {tzLabel}
           </span>
         </span>

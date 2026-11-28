@@ -2,7 +2,16 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChevronDown, ChevronRight, KeyRound, Loader2, LogOut, Pencil, ShieldCheck, User } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  KeyRound,
+  Loader2,
+  LogOut,
+  Pencil,
+  ShieldCheck,
+  Shuffle,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/auth-context';
 import { useLanguage } from '@/hooks/language-context';
@@ -10,11 +19,13 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useStoreSettings } from '@/hooks/useStoreData';
 import { DEFAULT_STORE_SETTINGS } from '@/services/store-settings.service';
-import { updateMyProfile } from '@/services/auth.service';
+import { updateMyAvatarSeed, updateMyProfile } from '@/services/auth.service';
 import { formatDateJakarta } from '@/lib/formatters';
 import { customerProfileSchema, type CustomerProfileValues } from '@/lib/validators/schemas';
 import { Button } from '@/components/ui/Button';
 import { FieldWrapper, Input } from '@/components/ui/Input';
+import { UserAvatar } from '@/components/ui/UserAvatar';
+import { createRandomAvatarSeed, getUserAvatarSeed } from '@/lib/avatar-seed';
 
 export function AccountPage() {
   const { locale, t } = useLanguage();
@@ -25,6 +36,8 @@ export function AccountPage() {
   const store = settings ?? DEFAULT_STORE_SETTINGS;
   const [nameDropdownOpen, setNameDropdownOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [optimisticAvatarSeed, setOptimisticAvatarSeed] = useState<string | null>(null);
+  const [savingAvatar, setSavingAvatar] = useState(false);
 
   useDocumentMeta({
     title: `${t('account.title')} — ${store.store_name}`,
@@ -98,30 +111,71 @@ export function AccountPage() {
     }
   };
 
-  const initial = fallbackName.trim().charAt(0).toUpperCase();
+  const savedAvatarSeed = getUserAvatarSeed(user, fallbackName);
+  const activeAvatarSeed = optimisticAvatarSeed ?? savedAvatarSeed;
+
+  const handleRandomizeAvatar = async () => {
+    const nextSeed = createRandomAvatarSeed();
+    setOptimisticAvatarSeed(nextSeed);
+    setSavingAvatar(true);
+    try {
+      await updateMyAvatarSeed(nextSeed);
+      toast.success(t('account.avatarUpdated'));
+    } catch (err) {
+      setOptimisticAvatarSeed(null);
+      toast.error(err instanceof Error ? err.message : t('common.retry'));
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 sm:py-16 space-y-8">
       <header className="flex flex-col items-center text-center space-y-3">
-        <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#EAE8E3] bg-white text-[#18181B] dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5]">
-          {initial ? (
-            <span className="font-display-serif text-xl font-normal" aria-hidden="true">
-              {initial}
-            </span>
-          ) : (
-            <User className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
-          )}
+        <div className="relative">
+          <div className="h-20 w-20 overflow-hidden rounded-full border border-[#EAE8E3] bg-[#F3F1EC] shadow-[0_1px_3px_rgba(24,24,27,0.05)] dark:border-white/[0.12] dark:bg-[#1A1A21] dark:shadow-none">
+            <UserAvatar
+              seed={activeAvatarSeed}
+              name={fallbackName}
+              alt={t('account.avatarAlt', { name: fallbackName || t('account.title') })}
+              textSizeClass="text-2xl"
+              iconSizeClass="h-6 w-6"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={!isOnline || savingAvatar}
+            onClick={() => void handleRandomizeAvatar()}
+            aria-label={t('account.randomizeAvatar')}
+            title={t('account.randomizeAvatar')}
+            className="absolute -bottom-0.5 -right-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#EAE8E3] bg-white text-[#18181B] shadow-[0_2px_6px_rgba(24,24,27,0.08)] transition-[background-color,transform] duration-150 hover:bg-[#FAF9F7] active:scale-95 disabled:opacity-50 dark:border-white/[0.14] dark:bg-[#19191F] dark:text-[#F4F4F5] dark:hover:bg-[#23232B] cursor-pointer"
+          >
+            {savingAvatar ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            ) : (
+              <Shuffle className="h-3.5 w-3.5" strokeWidth={1.6} aria-hidden="true" />
+            )}
+          </button>
         </div>
-        <div className="space-y-1 max-w-full">
-          <h1 className="font-display-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#18181B] dark:text-[#F4F4F5]">
+
+        <div className="w-full max-w-full space-y-1.5">
+          <h1 className="font-display-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#18181B] dark:text-[#F4F4F5] break-words">
             {fallbackName || t('account.title')}
           </h1>
-          <p className="truncate text-sm text-[#6B6B73] dark:text-[#A1A1AA]">
-            {user.email} ·{' '}
-            {t('account.joined', {
-              date: formatDateJakarta(profile?.created_at ?? user.created_at, false, locale),
-            })}
-          </p>
+          <div className="flex flex-col items-center gap-0.5 text-sm text-[#6B6B73] dark:text-[#A1A1AA] sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-2">
+            <span className="max-w-full break-all">{user.email}</span>
+            <span
+              aria-hidden="true"
+              className="hidden text-[#C8C4BC] dark:text-white/25 sm:inline"
+            >
+              ·
+            </span>
+            <span className="text-xs text-[#8C8880] dark:text-[#71717A] tabular-nums sm:text-sm sm:text-inherit">
+              {t('account.joined', {
+                date: formatDateJakarta(profile?.created_at ?? user.created_at, false, locale),
+              })}
+            </span>
+          </div>
         </div>
       </header>
 

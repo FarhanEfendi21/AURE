@@ -23,8 +23,16 @@ Dikonfigurasi di `vite.config.ts` menggunakan `vite-plugin-pwa`:
 | Google Fonts Files | `fonts.gstatic.com/*` | `CacheFirst` | Maks 20 entri, 1 tahun |
 
 ### Pembaruan Aplikasi (`src/components/ui/PwaUpdatePrompt.tsx`)
-- Menggunakan `registerType: 'prompt'` (hanya aktif saat `import.meta.env.PROD`).
-- Menampilkan banner melayang non-intrusif ketika versi baru tersedia, dengan pilihan *Nanti* atau *Muat Ulang* (`updateSW(true)`) agar pengguna sempat menyimpan formulir yang terbuka.
+- Menggunakan `registerType: 'prompt'` (`immediate: true`, hanya aktif saat `import.meta.env.PROD`).
+- Menampilkan banner melayang non-intrusif di atas bottom navbar mobile ketika versi baru tersedia, dengan pilihan *Nanti* atau *Muat Ulang* (`updateSW(true)`) agar pengguna sempat menyimpan formulir yang terbuka.
+
+### Instalasi Mobile PWA (`src/hooks/usePwaInstall.ts` & `src/components/ui/PwaInstallPrompt.tsx`)
+- **Tangkap Prompt Native:** Listener tingkat modul menangkap `beforeinstallprompt` & `appinstalled` sejak awal agar tidak terlewat di Android Chrome/Edge/Samsung Internet.
+- **Tombol Header & Banner Non-Intrusif (`PublicLayout.tsx`):**
+  - Tombol ringkas **Install** tersedia di top bar mobile (dan sidebar desktop saat browser mendukung native install).
+  - Banner melayang muncul di atas bottom navbar saat `beforeinstallprompt` tersedia atau pada iOS Safari (otomatis disembunyikan di `/products/:slug` agar tidak menghalangi sticky WhatsApp CTA, dan menyimpan cooldown 7 hari di `localStorage['aure-pwa-install-dismissed']` bila ditutup).
+- **Panduan iOS Safari & Fallback Browser:** Jika browser tidak mendukung `beforeinstallprompt` (seperti iOS Safari atau Firefox Android), menekan tombol **Install** membuka `ModalDialog` langkah singkat (*Share → Tambah ke Layar Utama* / menu browser).
+- **Otomatis Sembunyi Saat Terpasang:** Seluruh tombol dan banner hilang otomatis ketika berjalan dalam mode `display-mode: standalone` atau `navigator.standalone`.
 
 ## 2. Mode Offline & Proteksi Mutasi
 

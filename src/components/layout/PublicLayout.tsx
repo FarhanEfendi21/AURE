@@ -20,6 +20,9 @@ import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { PwaInstallBanner, PwaInstallButton } from '@/components/ui/PwaInstallPrompt';
+import { UserAvatar } from '@/components/ui/UserAvatar';
+import { getUserAvatarSeed } from '@/lib/avatar-seed';
 
 const STORE_SLOGAN = 'CURATED PRELOVED GOODS';
 const SMOOTH_EASE = 'duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
@@ -126,11 +129,21 @@ export function PublicLayout() {
       }`}
     >
       <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-[#111827] shadow-[0_1px_2px_rgba(17,24,39,0.05)] dark:border-white/[0.1] dark:bg-[#1A1A21] dark:text-[#F4F4F5]">
-        <User className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
+        {user ? (
+          <UserAvatar
+            seed={getUserAvatarSeed(user, displayName)}
+            name={displayName}
+            textSizeClass="text-sm"
+            iconSizeClass="h-[18px] w-[18px]"
+            className="rounded-[9px]"
+          />
+        ) : (
+          <User className="h-[18px] w-[18px]" strokeWidth={1.6} aria-hidden="true" />
+        )}
         {user && (
           <span
             aria-hidden="true"
-            className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1A1A21]"
+            className="absolute right-1 top-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#1A1A21]"
           />
         )}
       </div>
@@ -208,6 +221,7 @@ export function PublicLayout() {
         )}
 
         <div className={`flex items-center gap-2 ${isCompact ? 'flex-col' : ''}`}>
+          <PwaInstallButton iconOnly allowManualGuide={false} />
           <LanguageSwitch />
           <button
             type="button"
@@ -298,6 +312,7 @@ export function PublicLayout() {
         </Link>
 
         <div className="flex items-center gap-2 shrink-0">
+          <PwaInstallButton />
           <LanguageSwitch />
           <button
             type="button"
@@ -398,6 +413,8 @@ export function PublicLayout() {
           </div>
         </footer>
       </div>
+
+      <PwaInstallBanner hidden={isProductDetail} />
 
       {/* Modern Minimalist Docked Mobile Bottom Navbar (hidden on product detail to keep sticky WhatsApp CTA clear) */}
       {!isProductDetail && (

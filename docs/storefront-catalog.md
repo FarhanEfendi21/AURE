@@ -27,7 +27,7 @@ Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/Publi
 
 ### 1. Beranda (`src/pages/public/HomePage.tsx`)
 
-- **Counter Waktu Lokal Realtime (`src/components/ui/RealtimeClock.tsx`):** Kapsul minimalis di atas eyebrow badge `AURE · CURATED PRELOVED GOODS` yang menampilkan tanggal, jam `HH:mm:ss` (`tabular-nums`), dan zona waktu lokal pengunjung secara realtime per detik (terisolasi sebagai leaf component agar tidak memicu re-render `HomePage`, menyelaraskan detak ke batas detik, otomatis menjeda timer saat tab tersembunyi, dan beradaptasi dengan bahasa `ID`/`EN`).
+- **Counter Waktu Lokal Realtime (`src/components/ui/RealtimeClock.tsx`):** Baris tipografi editorial minimalis (`Lora` regular tanpa border/dot dekoratif) di atas eyebrow badge `AURE · CURATED PRELOVED GOODS` yang menampilkan tanggal, jam `HH:mm:ss` (`tabular-nums`), dan zona waktu lokal pengunjung secara realtime per detik (terisolasi sebagai leaf component agar tidak memicu re-render `HomePage`, menyelaraskan detak ke batas detik, otomatis menjeda timer saat tab tersembunyi, dan beradaptasi dengan bahasa `ID`/`EN`).
 - **Hero & Pencarian:** Form pencarian submit menuju `/products?q=<encoded>`.
 - **Tab Kategori Live:** Memfilter bagian *Koleksi terbaru* secara langsung menggunakan state lokal `selectedCategoryId` (tanpa pindah halaman).
 - **Pilihan Kurasi (*Featured Picks*):** Ditampilkan hanya pada tab *Semua* jika ada produk `is_featured = true` (maksimal 4 item via `usePublicProducts`).

@@ -40,7 +40,7 @@ AURE menggunakan **Supabase Auth** untuk dua jenis pengguna dalam satu sistem se
 
 ### 4. Profil Akun (`/account` — `AccountPage.tsx`)
 - Redirect otomatis ke `/login?redirect=/account` bila belum login.
-- Menampilkan monogram inisial, nama tampilan (fallback berurutan: `profile.full_name` → `user_metadata.full_name` → prefix email), email, dan tanggal bergabung (zona WIB).
+- Menampilkan foto profil **DiceBear (`notionists`)** yang dirender lazy (`src/components/ui/UserAvatar.tsx` & `src/lib/avatar-generator.ts`, 100% offline-safe dengan tombol *Acak foto profil* yang menyimpan `avatar_seed` ke `user_metadata` via `updateMyAvatarSeed` tanpa migrasi SQL), nama tampilan (fallback berurutan: `profile.full_name` → `user_metadata.full_name` → prefix email), serta email dan tanggal bergabung (zona WIB) yang bertumpuk responsif di layar mobile tanpa terpotong.
 - Jika `isAdmin === true`, tampil banner pintasan *Buka Panel Admin* (`/admin`).
 - **Ubah Nama:** Dropdown akordeon dengan verifikasi ganda (`full_name` + `confirm_full_name` via `customerProfileSchema`), memperbarui tabel `public.profiles` sekaligus menyinkronkan `auth.updateUser({ data })`.
 - Menyediakan tautan *Ubah kata sandi* (`/reset-password`) dan tombol *Keluar akun*.
