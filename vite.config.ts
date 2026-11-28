@@ -131,10 +131,20 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          query: ['@tanstack/react-query'],
-          supabase: ['@supabase/supabase-js'],
+        manualChunks(id) {
+          const norm = id.replace(/\\/g, '/');
+          if (!norm.includes('/node_modules/')) return undefined;
+          if (
+            /\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(norm)
+          ) {
+            return 'vendor';
+          }
+          if (norm.includes('/node_modules/@tanstack/')) return 'query';
+          if (norm.includes('/node_modules/@supabase/')) return 'supabase';
+          if (/\/node_modules\/(zod|react-hook-form|@hookform)\//.test(norm)) {
+            return 'forms';
+          }
+          return undefined;
         },
       },
     },

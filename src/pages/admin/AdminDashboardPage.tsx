@@ -120,17 +120,15 @@ export function AdminDashboardPage() {
       {statsError ? (
         <EmptyState
           icon={<Package className="h-5 w-5" aria-hidden="true" />}
-          title="Gagal memuat statistik dashboard"
+          title={t('admin.statsErrorTitle')}
           description={
-            statsErrObj instanceof Error
-              ? statsErrObj.message
-              : 'Pastikan koneksi stabil dan fungsi database telah dimigrasi.'
+            statsErrObj instanceof Error ? statsErrObj.message : t('admin.statsErrorDesc')
           }
           action={
             <Button variant="secondary" onClick={() => void refetchStats()}>
               <span className="inline-flex items-center gap-1.5">
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Muat Ulang
+                {t('common.refresh')}
               </span>
             </Button>
           }
@@ -199,14 +197,14 @@ export function AdminDashboardPage() {
           <div className="p-6">
             <EmptyState
               icon={<Package className="h-5 w-5" aria-hidden="true" />}
-              title="Belum ada produk"
-              description="Tambahkan produk pertama untuk mulai menampilkan katalog di storefront."
+              title={t('admin.noProductsTitle')}
+              description={t('admin.noProductsDesc')}
               action={
                 <Link
                   to="/admin/products/new"
                   className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#18181B] px-4 text-sm font-medium text-white hover:bg-[#27272A] dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white transition-colors"
                 >
-                  Tambah Produk Pertama
+                  {t('admin.addFirstProduct')}
                 </Link>
               }
             />

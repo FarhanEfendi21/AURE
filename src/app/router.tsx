@@ -2,19 +2,44 @@ import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { HomePage } from '@/pages/public/HomePage';
-import { CatalogPage } from '@/pages/public/CatalogPage';
-import { ProductDetailPage } from '@/pages/public/ProductDetailPage';
-import { CategoryPage } from '@/pages/public/CategoryPage';
-import { AboutPage } from '@/pages/public/AboutPage';
-import { ContactPage } from '@/pages/public/ContactPage';
-import { OfflinePage } from '@/pages/public/OfflinePage';
-import { NotFoundPage } from '@/pages/public/NotFoundPage';
-import { LoginPage } from '@/pages/public/LoginPage';
-import { RegisterPage } from '@/pages/public/RegisterPage';
-import { ResetPasswordPage } from '@/pages/public/ResetPasswordPage';
-import { AccountPage } from '@/pages/public/AccountPage';
 import { ProtectedAdminRoute } from '@/features/auth/ProtectedAdminRoute';
 import { AdminSuspense } from '@/app/AdminSuspense';
+import { PageSuspense } from '@/app/PageSuspense';
+
+// Lazy-load secondary public & auth routes so initial storefront entry stays lean
+const CatalogPage = lazy(() =>
+  import('@/pages/public/CatalogPage').then((m) => ({ default: m.CatalogPage })),
+);
+const ProductDetailPage = lazy(() =>
+  import('@/pages/public/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })),
+);
+const CategoryPage = lazy(() =>
+  import('@/pages/public/CategoryPage').then((m) => ({ default: m.CategoryPage })),
+);
+const AboutPage = lazy(() =>
+  import('@/pages/public/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('@/pages/public/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+const AccountPage = lazy(() =>
+  import('@/pages/public/AccountPage').then((m) => ({ default: m.AccountPage })),
+);
+const OfflinePage = lazy(() =>
+  import('@/pages/public/OfflinePage').then((m) => ({ default: m.OfflinePage })),
+);
+const NotFoundPage = lazy(() =>
+  import('@/pages/public/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const LoginPage = lazy(() =>
+  import('@/pages/public/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const RegisterPage = lazy(() =>
+  import('@/pages/public/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/public/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
+);
 
 // Lazy-load admin bundle so public storefront stays fast and lightweight (NFR-PERF-01)
 const AdminLayout = lazy(() =>
@@ -45,27 +70,95 @@ export const router = createBrowserRouter([
     element: <PublicLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'products', element: <CatalogPage /> },
-      { path: 'products/:slug', element: <ProductDetailPage /> },
-      { path: 'categories/:slug', element: <CategoryPage /> },
-      { path: 'about', element: <AboutPage /> },
-      { path: 'contact', element: <ContactPage /> },
-      { path: 'account', element: <AccountPage /> },
-      { path: 'offline', element: <OfflinePage /> },
-      { path: '*', element: <NotFoundPage /> },
+      {
+        path: 'products',
+        element: (
+          <PageSuspense>
+            <CatalogPage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: 'products/:slug',
+        element: (
+          <PageSuspense>
+            <ProductDetailPage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: 'categories/:slug',
+        element: (
+          <PageSuspense>
+            <CategoryPage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: 'about',
+        element: (
+          <PageSuspense>
+            <AboutPage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: 'contact',
+        element: (
+          <PageSuspense>
+            <ContactPage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: 'account',
+        element: (
+          <PageSuspense>
+            <AccountPage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: 'offline',
+        element: (
+          <PageSuspense>
+            <OfflinePage />
+          </PageSuspense>
+        ),
+      },
+      {
+        path: '*',
+        element: (
+          <PageSuspense>
+            <NotFoundPage />
+          </PageSuspense>
+        ),
+      },
     ],
   },
   {
     path: '/login',
-    element: <LoginPage />,
+    element: (
+      <PageSuspense fullScreen>
+        <LoginPage />
+      </PageSuspense>
+    ),
   },
   {
     path: '/register',
-    element: <RegisterPage />,
+    element: (
+      <PageSuspense fullScreen>
+        <RegisterPage />
+      </PageSuspense>
+    ),
   },
   {
     path: '/reset-password',
-    element: <ResetPasswordPage />,
+    element: (
+      <PageSuspense fullScreen>
+        <ResetPasswordPage />
+      </PageSuspense>
+    ),
   },
   {
     path: '/admin/login',

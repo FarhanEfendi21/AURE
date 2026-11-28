@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { translate, type Locale } from '@/lib/i18n/translations';
+import { LANGUAGE_STORAGE_KEY } from '@/hooks/LanguageProvider';
 import { Button } from '@/components/ui/Button';
 
 interface Props {
@@ -8,6 +10,20 @@ interface Props {
 
 interface State {
   hasError: boolean;
+}
+
+function getActiveLocale(): Locale {
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') {
+    return 'en';
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      if (window.localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en') return 'en';
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return 'id';
 }
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -27,27 +43,30 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      const locale = getActiveLocale();
       return (
-        <div className="flex min-h-dvh flex-col items-center justify-center bg-white px-6 text-center">
-          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#E5E7EB] bg-[#F8FAFC] text-[#111827]">
+        <div className="flex min-h-dvh flex-col items-center justify-center bg-[#FAF9F7] px-6 text-center text-[#18181B] dark:bg-[#0B0B0D] dark:text-[#F4F4F5]">
+          <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full border border-[#EAE8E3] bg-white text-[#18181B] dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5]">
             <AlertTriangle className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h1 className="text-xl font-semibold text-[#111827]">Halaman mengalami kendala</h1>
-          <p className="mt-2 max-w-md text-sm text-[#667085]">
-            Terjadi kesalahan tak terduga saat menampilkan antarmuka. Muat ulang halaman untuk melanjutkan.
+          <h1 className="font-display-serif text-2xl font-normal text-[#18181B] dark:text-[#F4F4F5]">
+            {translate(locale, 'error.boundaryTitle')}
+          </h1>
+          <p className="mt-2 max-w-md text-sm text-[#6B6B73] dark:text-[#A1A1AA]">
+            {translate(locale, 'error.boundaryBody')}
           </p>
-          <div className="mt-6 flex gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button onClick={this.handleReload}>
               <span className="inline-flex items-center gap-2">
                 <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Muat Ulang Halaman
+                {translate(locale, 'error.reloadPage')}
               </span>
             </Button>
             <a
               href="/"
-              className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#E5E7EB] px-5 text-sm font-medium text-[#111827] hover:bg-[#F8FAFC] transition-colors"
+              className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#EAE8E3] bg-white px-5 text-sm font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5] dark:hover:bg-[#1C1C22] transition-colors"
             >
-              Kembali ke Beranda
+              {translate(locale, 'error.backHome')}
             </a>
           </div>
         </div>

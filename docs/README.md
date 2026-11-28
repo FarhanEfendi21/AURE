@@ -13,6 +13,9 @@ Dokumentasi teknis per fitur untuk **AURE — CURATED PRELOVED GOODS** (PWA kata
 | [Admin Kategori & Pengaturan Toko](./admin-categories-and-settings.md) | CRUD kategori (`ON DELETE RESTRICT`), konfigurasi singleton `store_settings`, dan auto-discovery `BrandLogo` |
 | [PWA, Offline, Tema & Bilingual](./pwa-offline-and-ux.md) | Service Worker Workbox, deteksi offline, prompt update, Light/Dark mode zero-FOUC, dan i18n `ID`/`EN` |
 | [Database, Storage & Keamanan RLS](./database-and-security.md) | Migrasi SQL, skema tabel, trigger, index, kebijakan RLS Postgres & Storage, `error-mapper`, dan test suite |
+| [Tahap 1 — Performa & UX Beranda](./stage-1-homepage-performance-and-ux.md) | Optimasi code-splitting (`index.js` -73.5%), lazy route, perbaikan scroll & fallback WebGL2 `CircularGallery`, serta penyelarasan skeleton |
+| [Tahap 2 — Data & Interaksi Inti](./stage-2-data-and-core-interactions.md) | Eliminasi waterfall PostgREST `categorySlug`, `placeholderData` instan detail/kategori, swipe + lightbox zoom 2x `ProductGallery`, serta debounce & URL sync `AdminProductsPage` |
+| [Tahap 3 — Polish Form & Aksesibilitas](./stage-3-form-polish-and-a11y.md) | Eliminasi re-render `watch()` form admin, live readout Rupiah & wheel guard, SPA `useBlocker` unsaved changes, focus trap `ModalDialog`, dark mode `ErrorBoundary`, serta i18n `ID`/`EN` penuh di Admin |
 
 ## Dokumen Referensi & Spesifikasi
 

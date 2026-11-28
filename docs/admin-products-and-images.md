@@ -13,8 +13,9 @@ Panel admin di-lazy-load melalui `React.lazy` + `AdminSuspense` (`src/app/router
 
 ## 2. Daftar & Aksi Cepat Produk (`/admin/products` — `AdminProductsPage.tsx`)
 
-- **Filter 2 Lapis:**
-  - Lapis 1: Pencarian (`name`, `slug`, `brand`), `FilterDropdown` Kategori (termasuk kategori nonaktif), Ketersediaan, dan Urutan (`updated_desc`, `newest`, `price_asc`, `price_desc`, `name_asc`).
+- **Filter 2 Lapis Tersinkronisasi URL (`useSearchParams`):**
+  - Seluruh state (`q`, `pub`, `status`, `category`, `sort`, `page`) disimpan di URL query string dan diteruskan sebagai `state={{ returnTo }}` ke halaman tambah/edit produk agar posisi filter & halaman terjaga saat kembali.
+  - Lapis 1: Pencarian (`name`, `slug`, `brand`) dengan **debounce `300ms`**, `FilterDropdown` Kategori (termasuk kategori nonaktif), Ketersediaan, dan Urutan (`updated_desc`, `newest`, `price_asc`, `price_desc`, `name_asc`).
   - Lapis 2: Tab status publikasi (`Semua`, `Dipublikasikan`, `Draf`, `Diarsipkan`), jumlah hasil, dan tombol reset filter.
 - **Tampilan Adaptif:** Tabel penuh di desktop (`md:`) dan kartu ringkas di mobile, dengan pagination `15` item per halaman.
 - **Aksi Cepat (`useQuickUpdateProductStatus`):**
@@ -31,8 +32,9 @@ Panel admin di-lazy-load melalui `React.lazy` + `AdminSuspense` (`src/app/router
 - **Validasi (`productFormSchema`):**
   - Wajib: `name` (2–150), `slug` (pola `^[a-z0-9]+(?:-[a-z0-9]+)*$`, maks 180), `category_id` (UUID), `price` (bilangan bulat IDR `0–999.999.999`), `condition` (`like_new|good|fair`), `description` (10–5000).
   - Opsional: `brand`, `size`, `color`, `material`, `measurements`, `is_featured`.
-- **Proteksi Edit Belum Disimpan:**
-  - `useUnsavedChanges(isDirty || queuedImages.length > 0)` mencegah tutup tab tanpa konfirmasi.
+- **Proteksi Edit Belum Disimpan & Performa Input:**
+  - `useUnsavedChanges(isDirty || queuedImages.length > 0)` mencegah tutup tab (`beforeunload`) sekaligus memblokir perpindahan rute SPA (`useBlocker` + `UnsavedChangesDialog`) sampai admin mengonfirmasi, dengan `bypassNavigation()` otomatis setelah produk berhasil disimpan.
+  - Form bebas dari langganan `watch()` di komponen root: auto-slug berjalan langsung di handler `onChange`, pratinjau harga Rupiah diisolasi pada komponen kecil `PriceFormattedReadout` (`useWatch`) lengkap dengan proteksi scroll-wheel (`onWheel` blur), dan metadata `ProductImageManager` dibaca *on-demand* via `getPreviewMeta()`.
   - `hydratedProductIdRef` memastikan form hanya di-`reset` sekali per ID produk sehingga refetch foto/background tidak menimpa perubahan teks admin yang belum disimpan.
 - **Alur Simpan:**
   - *Mode Buat:* Dua tombol — **Publikasikan Produk** (`published`) atau **Simpan sebagai Draf** (`draft`). Record produk dibuat lebih dulu, lalu seluruh foto dalam antrean (`queuedImages`) diunggah berurutan. Jika ada foto gagal unggah, admin diarahkan ke halaman edit produk tersebut untuk mencoba ulang.
@@ -65,8 +67,4 @@ Panel admin di-lazy-load melalui `React.lazy` + `AdminSuspense` (`src/app/router
 - Halaman: `src/pages/admin/{AdminDashboardPage,AdminProductsPage,AdminProductFormPage}.tsx`
 - Fitur Foto: `src/features/products/{ProductImageManager,ProductImageAdjustModal}.tsx`
 - Utilitas & Service: `src/services/{products,storage}.service.ts`, `src/lib/{image-optimizer,image-adjuster}.ts`
-- Tes: `src/lib/__tests__/image-adjuster.test.ts`, `src/lib/__tests__/validators.test.ts`
-
-## Catatan Teknis & Potensi Bug
-
-- **Potensi bug cover saat create produk:** Di `src/pages/admin/AdminProductFormPage.tsx` (baris 158), loop unggah `queuedImages` mengirim `isCover: item.isCover || i === 0`. Jika admin memilih foto indeks `>= 1` sebagai cover sebelum menyimpan produk baru, indeks `0` tetap dikirim dengan `is_cover = true` dan foto pilihan juga `is_cover = true`, yang akan memicu bentrok unique index `idx_product_images_single_cover`. Seharusnya gunakan `const hasExplicitCover = queuedImages.some((q) => q.isCover);` lalu `isCover: hasExplicitCover ? item.isCover : i === 0`.
+- Tes: `src/lib/__tests__/{image-adjuster,validators}.test.ts`, `src/pages/admin/__tests__/AdminProductsPage.test.tsx`, `src/components/ui/__tests__/DialogAndErrorBoundary.test.tsx`

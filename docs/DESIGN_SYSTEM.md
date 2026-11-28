@@ -197,6 +197,7 @@ Digunakan seragam oleh **Login Pelanggan**, **Daftar Pelanggan**, **Atur Ulang S
 | **`Pagination`** | `src/components/ui/Pagination.tsx` | Ringkasan `tabular-nums` + tombol Sebelumnya/Berikutnya (`Button variant="secondary" size="sm"`) |
 | **`Skeleton`** | `src/components/ui/Skeleton.tsx` | `ProductCardSkeleton`, `ProductGridSkeleton`, `ProductDetailSkeleton` (rasio `4:5` anti-CLS) |
 | **`LanguageSwitch`** | `src/components/ui/LanguageSwitch.tsx` | Tombol kotak `h-9 w-9` menampilkan `ID` / `EN` uppercase, sinkron dengan `LanguageProvider` |
+| **`RealtimeClock`** | `src/components/ui/RealtimeClock.tsx` | Kapsul waktu lokal pengunjung realtime (`HH:mm:ss` `tabular-nums` + tanggal + zona waktu lokal + indikator live dot), sinkron `ID`/`EN` & pause saat tab tidak aktif |
 | **`OfflineBanner`** | `src/components/ui/OfflineBanner.tsx` | Banner status `role="status"` bernuansa amber saat `navigator.onLine === false` (pesan terpisah untuk storefront & admin) |
 
 ---

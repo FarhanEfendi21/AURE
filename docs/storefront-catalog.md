@@ -4,7 +4,7 @@ Storefront publik menyediakan pengalaman belanja editorial untuk menelusuri bara
 
 ## Rute & Layout
 
-Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/PublicLayout.tsx`:
+Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/PublicLayout.tsx` (`HomePage` dimuat eager untuk first-paint cepat, sedangkan halaman publik/auth lainnya di-lazy-load via `src/app/PageSuspense.tsx`):
 
 | Rute | Halaman | Keterangan |
 | :--- | :--- | :--- |
@@ -27,12 +27,13 @@ Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/Publi
 
 ### 1. Beranda (`src/pages/public/HomePage.tsx`)
 
+- **Counter Waktu Lokal Realtime (`src/components/ui/RealtimeClock.tsx`):** Kapsul minimalis di atas eyebrow badge `AURE · CURATED PRELOVED GOODS` yang menampilkan tanggal, jam `HH:mm:ss` (`tabular-nums`), dan zona waktu lokal pengunjung secara realtime per detik (terisolasi sebagai leaf component agar tidak memicu re-render `HomePage`, menyelaraskan detak ke batas detik, otomatis menjeda timer saat tab tersembunyi, dan beradaptasi dengan bahasa `ID`/`EN`).
 - **Hero & Pencarian:** Form pencarian submit menuju `/products?q=<encoded>`.
 - **Tab Kategori Live:** Memfilter bagian *Koleksi terbaru* secara langsung menggunakan state lokal `selectedCategoryId` (tanpa pindah halaman).
 - **Pilihan Kurasi (*Featured Picks*):** Ditampilkan hanya pada tab *Semua* jika ada produk `is_featured = true` (maksimal 4 item via `usePublicProducts`).
 - **Koleksi Terbaru (`CircularGallery`):**
-  - Mengambil maksimal 8 produk terbaru (`sort: 'newest'`).
-  - Dirender menggunakan `src/components/ui/CircularGallery.tsx` berbasis **WebGL2** dengan shader rounded-box, bayangan halus, edge-fade, premultiplied alpha, auto-scroll (`0.35` saat produk > 1), dan zoom-open modal interaktif dengan tombol *Lihat detail*.
+  - Mengambil maksimal 8 produk terbaru (`sort: 'newest'`). Selama loading atau pemuatan chunk menampilkan `CircularGallerySkeleton` dengan tinggi identik (`440px` / `520px` / `560px`) agar bebas layout shift.
+  - Dirender secara lazy melalui `src/components/ui/CircularGallery.tsx` berbasis **WebGL2** dengan shader rounded-box, bayangan halus, edge-fade, premultiplied alpha, auto-scroll (`0.35` saat produk > 1) lengkap dengan tombol Pause/Resume aksesibel, hanya menangkap wheel horizontal/`Shift+wheel`, mempertahankan konteks WebGL saat ganti tab kategori, dan otomatis jatuh ke fallback grid `ProductCard` jika WebGL2 tidak tersedia.
   - Jika jumlah produk 1–6 (kurang dari `MIN_GALLERY_SLOTS = 7`), sisa slot otomatis diisi kartu placeholder SVG `COMING SOON` bertanda `disabled: true` agar kurva carousel tetap seimbang.
 
 ### 2. Katalog Produk (`src/pages/public/CatalogPage.tsx`)
@@ -48,12 +49,13 @@ Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/Publi
 
 ### 3. Halaman Kategori (`src/pages/public/CategoryPage.tsx`)
 
-- Memuat metadata kategori via `useCategoryBySlug(slug)` (hanya `is_active = true`). Jika nonaktif atau tidak ditemukan, menampilkan `EmptyState`.
-- Mendukung filter `status`, `sort`, dan `page` melalui URL query string.
+- Memuat metadata kategori via `useCategoryBySlug(slug)` (dengan `placeholderData` instan dari cache `categoriesPublic`) secara paralel dengan `usePublicProducts({ categorySlug: slug })` menggunakan single-query inner join PostgREST (`categories!inner`).
+- Mendukung filter `status`, `sort`, dan `page` melalui URL query string tervalidasi menggunakan komponen `FilterDropdown`.
 
 ### 4. Detail Produk (`src/pages/public/ProductDetailPage.tsx`)
 
-- **Galeri Foto (`ProductGallery.tsx`):** Mengurutkan foto dengan cover selalu di indeks pertama (`is_cover` → `sort_order` → `created_at`), navigasi prev/next, indikator `x / n`, thumbnail grid, dan fallback ikon `ImageOff` bila gambar gagal dimuat.
+- **Transisi Instan (`placeholderData`):** `usePublicProductBySlug` menghidrasi data awal secara sinkron dari cache list `['products', 'public']` sehingga perpindahan dari Beranda/Koleksi/Kategori tampil tanpa skeleton flash sambil memvalidasi status terbaru di background.
+- **Galeri Foto (`ProductGallery.tsx`):** Mengurutkan foto dengan cover selalu di indeks pertama (`is_cover` → `sort_order` → `created_at`), mendukung swipe sentuh horizontal, navigasi keyboard (`ArrowLeft`/`ArrowRight`), tombol prev/next, indikator `x / n`, thumbnail grid, serta modal Lightbox dengan fitur zoom `2x` + pan untuk memeriksa detail kondisi barang.
 - **Informasi Produk:** Breadcrumb, `AvailabilityBadge`, `ConditionBadge`, kotak penjelasan skala kondisi, pemberitahuan khusus untuk status `reserved` (daftar tunggu) dan `sold` (tanya barang serupa), deskripsi, pengukuran (`measurements`), dan tabel spesifikasi.
 - **Berbagi Tautan:** Memakai `navigator.share` bila tersedia (mengabaikan `AbortError`), dengan fallback `navigator.clipboard.writeText` + toast konfirmasi.
 - **SEO & Metadata:** Setiap halaman memanggil `useDocumentMeta` untuk memperbarui `<title>`, `description`, `og:title`, `og:description`, dan `<link rel="canonical">`.
@@ -70,9 +72,4 @@ Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/Publi
 - Halaman: `src/pages/public/{HomePage,CatalogPage,CategoryPage,ProductDetailPage,AboutPage,ContactPage,OfflinePage,NotFoundPage}.tsx`
 - Komponen: `src/components/products/{ProductCard,ProductGallery}.tsx`, `src/components/ui/{CircularGallery,FilterDropdown,Pagination,Badge,Skeleton,EmptyState}.tsx`
 - Service & Hook: `src/services/products.service.ts`, `src/services/categories.service.ts`, `src/hooks/useStoreData.ts`
-- Tes: `src/components/products/__tests__/ProductCard.test.tsx`, `src/components/ui/__tests__/CircularGallery.test.tsx`, `src/components/ui/__tests__/FilterDropdown.test.tsx`, `src/pages/public/__tests__/ProductDetailPage.test.tsx`
-
-## Catatan Teknis & Batasan
-
-- Di `CategoryPage.tsx`, `usePublicProducts({ categoryId: category?.id, ... })` belum memakai opsi `enabled: Boolean(category?.id)` sehingga sempat memicu fetch tanpa filter kategori saat `category` masih loading.
-- `CategoryPage.tsx` masih memakai elemen `<Select>` standar untuk filter status & urutan, sedangkan `CatalogPage.tsx` dan `AdminProductsPage.tsx` sudah memakai `FilterDropdown`.
+- Tes: `src/components/products/__tests__/{ProductCard,ProductGallery}.test.tsx`, `src/components/ui/__tests__/{CircularGallery,FilterDropdown}.test.tsx`, `src/hooks/__tests__/useStoreData.test.tsx`, `src/pages/public/__tests__/ProductDetailPage.test.tsx`

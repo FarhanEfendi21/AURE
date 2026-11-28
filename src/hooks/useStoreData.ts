@@ -28,6 +28,9 @@ import type {
 import type {
   AdminProductFilters,
   AvailabilityStatus,
+  Category,
+  PaginatedResult,
+  ProductWithRelations,
   PublicationStatus,
   PublicProductFilters,
 } from '@/types/database';
@@ -60,10 +63,17 @@ export function usePublicCategories() {
 }
 
 export function useCategoryBySlug(slug: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.categoryBySlug(slug),
     queryFn: () => fetchCategoryBySlug(slug),
     enabled: Boolean(slug),
+    placeholderData: () => {
+      if (!slug) return undefined;
+      return qc
+        .getQueryData<Category[]>(queryKeys.categoriesPublic)
+        ?.find((cat) => cat.slug === slug && cat.is_active);
+    },
   });
 }
 
@@ -129,10 +139,22 @@ export function usePublicProducts(filters: PublicProductFilters = {}) {
 }
 
 export function usePublicProductBySlug(slug: string) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: queryKeys.productBySlug(slug),
     queryFn: () => fetchPublicProductBySlug(slug),
     enabled: Boolean(slug),
+    placeholderData: () => {
+      if (!slug) return undefined;
+      const cachedLists = qc.getQueriesData<PaginatedResult<ProductWithRelations>>({
+        queryKey: ['products', 'public'],
+      });
+      for (const [, listData] of cachedLists) {
+        const match = listData?.items.find((item) => item.slug === slug);
+        if (match) return match;
+      }
+      return undefined;
+    },
   });
 }
 

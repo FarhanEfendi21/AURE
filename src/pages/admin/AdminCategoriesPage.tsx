@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Edit3, FolderTree, Plus, Trash2 } from 'lucide-react';
@@ -44,7 +44,6 @@ export function AdminCategoriesPage() {
   const {
     register,
     handleSubmit,
-    watch,
     setValue,
     reset,
     formState: { errors, isSubmitting },
@@ -58,13 +57,6 @@ export function AdminCategoriesPage() {
       is_active: true,
     },
   });
-
-  const watchedName = watch('name');
-  useEffect(() => {
-    if (!editing && !manualSlugRef.current) {
-      setValue('slug', slugify(watchedName), { shouldValidate: false });
-    }
-  }, [watchedName, editing, setValue]);
 
   const openCreateModal = () => {
     setEditing(null);
@@ -160,18 +152,18 @@ export function AdminCategoriesPage() {
       ) : isError ? (
         <EmptyState
           icon={<FolderTree className="h-5 w-5" aria-hidden="true" />}
-          title="Gagal memuat kategori"
-          description={error instanceof Error ? error.message : 'Terjadi kendala saat mengambil kategori.'}
-          action={<Button onClick={() => void refetch()}>Coba Lagi</Button>}
+          title={t('catalog.loadErrorTitle')}
+          description={error instanceof Error ? error.message : t('catalog.loadErrorDesc')}
+          action={<Button onClick={() => void refetch()}>{t('common.retry')}</Button>}
         />
       ) : categories.length === 0 ? (
         <EmptyState
           icon={<FolderTree className="h-5 w-5" aria-hidden="true" />}
-          title="Belum ada kategori"
-          description="Buat 4–8 kategori awal (seperti Atasan, Luaran, Tas, Sepatu) agar katalog rapi."
+          title={t('adminCat.emptyTitle')}
+          description={t('adminCat.emptyDesc')}
           action={
             <Button onClick={openCreateModal} disabled={!isOnline}>
-              Buat Kategori Pertama
+              {t('adminCat.createFirst')}
             </Button>
           }
         />
@@ -198,7 +190,7 @@ export function AdminCategoriesPage() {
                         : 'border-[#EAE8E3] bg-[#FAF9F7] text-[#6B6B73] dark:border-white/10 dark:bg-[#1C1C22] dark:text-[#A1A1AA]'
                     }`}
                   >
-                    {cat.is_active ? 'Aktif' : 'Nonaktif'}
+                    {cat.is_active ? t('adminCat.active') : t('adminCat.inactive')}
                   </span>
                 </div>
                 {cat.description && (
@@ -215,7 +207,7 @@ export function AdminCategoriesPage() {
                   disabled={!isOnline || toggleCat.isPending}
                   onClick={() => void handleToggleActive(cat)}
                 >
-                  {cat.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                  {cat.is_active ? t('adminCat.deactivate') : t('adminCat.activate')}
                 </Button>
                 <Button
                   size="sm"
@@ -232,7 +224,7 @@ export function AdminCategoriesPage() {
                   type="button"
                   disabled={!isOnline}
                   onClick={() => setDeleteTarget(cat)}
-                  aria-label={`Hapus kategori ${cat.name}`}
+                  aria-label={`${t('common.delete')} ${cat.name}`}
                   className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] border border-[#EAE8E3] text-[#71717A] hover:border-red-200 hover:bg-red-50 hover:text-red-700 dark:border-white/[0.1] dark:text-[#A1A1AA] dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400 cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -247,17 +239,28 @@ export function AdminCategoriesPage() {
       <ModalDialog
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit Kategori' : 'Tambah Kategori'}
-        description="Kategori aktif akan muncul di navigasi dan filter storefront."
+        title={editing ? t('adminCat.editModalTitle') : t('adminCat.addModalTitle')}
+        description={t('adminCat.modalDesc')}
       >
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <FieldWrapper id="cat-name" label="Nama Kategori" required error={errors.name?.message}>
+          <FieldWrapper
+            id="cat-name"
+            label={t('adminCat.nameLabel')}
+            required
+            error={errors.name?.message}
+          >
             <Input
               id="cat-name"
               autoComplete="off"
-              placeholder="Contoh: Luaran…"
+              placeholder="Luaran…"
               hasError={Boolean(errors.name)}
-              {...register('name')}
+              {...register('name', {
+                onChange: (e: ChangeEvent<HTMLInputElement>) => {
+                  if (!editing && !manualSlugRef.current) {
+                    setValue('slug', slugify(e.target.value), { shouldValidate: false });
+                  }
+                },
+              })}
             />
           </FieldWrapper>
 
@@ -265,7 +268,7 @@ export function AdminCategoriesPage() {
             id="cat-slug"
             label="Slug"
             required
-            helperText="Dipakai pada URL /categories/slug."
+            helperText="/categories/slug"
             error={errors.slug?.message}
           >
             <Input
@@ -284,22 +287,22 @@ export function AdminCategoriesPage() {
 
           <FieldWrapper
             id="cat-desc"
-            label="Deskripsi Singkat"
+            label={t('adminCat.descLabel')}
             error={errors.description?.message}
           >
             <Textarea
               id="cat-desc"
               rows={3}
-              placeholder="Contoh: Blazer, jaket, kardigan, dan mantel pilihan…"
+              placeholder="Blazer, jaket, kardigan…"
               {...register('description')}
             />
           </FieldWrapper>
 
           <FieldWrapper
             id="cat-order"
-            label="Urutan Tampil"
+            label={t('adminCat.orderLabel')}
             required
-            helperText="Angka lebih kecil tampil lebih awal."
+            helperText={t('adminCat.orderHelper')}
             error={errors.sort_order?.message}
           >
             <Input
@@ -308,6 +311,7 @@ export function AdminCategoriesPage() {
               inputMode="numeric"
               min={0}
               hasError={Boolean(errors.sort_order)}
+              onWheel={(e) => e.currentTarget.blur()}
               {...register('sort_order')}
             />
           </FieldWrapper>
@@ -318,20 +322,20 @@ export function AdminCategoriesPage() {
               className="h-4 w-4 rounded border-[#D4D1C9] accent-[#18181B] dark:border-white/20 dark:accent-[#F4F4F5]"
               {...register('is_active')}
             />
-            <span>Aktifkan di storefront publik</span>
+            <span>{t('adminCat.activeCheck')}</span>
           </label>
 
           <div className="flex justify-end gap-2.5 pt-2">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               type="submit"
               disabled={!isOnline}
               isLoading={isSubmitting || createCat.isPending || updateCat.isPending}
-              loadingLabel="Menyimpan…"
+              loadingLabel={t('common.saving')}
             >
-              {editing ? 'Simpan Perubahan' : 'Tambah Kategori'}
+              {editing ? t('adminForm.saveChanges') : t('admin.addCategory')}
             </Button>
           </div>
         </form>
@@ -341,9 +345,9 @@ export function AdminCategoriesPage() {
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title={`Hapus kategori “${deleteTarget?.name ?? ''}”?`}
-        description="Kategori yang masih digunakan oleh produk tidak dapat dihapus permanen. Jika gagal, cukup nonaktifkan kategori tersebut."
-        confirmLabel="Hapus Kategori"
+        title={t('adminCat.deleteTitle', { name: deleteTarget?.name ?? '' })}
+        description={t('adminCat.deleteDesc')}
+        confirmLabel={t('adminCat.deleteConfirm')}
         variant="danger"
         isLoading={deleteCat.isPending}
       />

@@ -31,6 +31,25 @@ const PRODUCT_SELECT = `
   )
 `;
 
+const PRODUCT_SELECT_INNER_CATEGORY = `
+  *,
+  category:categories!inner (
+    id,
+    name,
+    slug,
+    is_active
+  ),
+  product_images (
+    id,
+    product_id,
+    storage_path,
+    alt_text,
+    sort_order,
+    is_cover,
+    created_at
+  )
+`;
+
 function sanitizeSearchTerm(raw?: string): string {
   if (!raw) return '';
   return raw.trim().replace(/[,%()]/g, ' ').replace(/\s+/g, ' ');
@@ -52,33 +71,22 @@ export async function fetchPublicProducts(
   }
 
   const supabase = getSupabaseClient();
+  const useInnerCategoryJoin = !filters.categoryId && Boolean(filters.categorySlug);
 
-  // Resolve categorySlug to categoryId if provided
-  let resolvedCategoryId = filters.categoryId;
-  if (!resolvedCategoryId && filters.categorySlug) {
-    const { data: catData, error: catErr } = await supabase
-      .from('categories')
-      .select('id')
-      .eq('slug', filters.categorySlug)
-      .eq('is_active', true)
-      .maybeSingle();
+  let query = useInnerCategoryJoin
+    ? supabase
+        .from('products')
+        .select(PRODUCT_SELECT_INNER_CATEGORY, { count: 'exact' })
+        .eq('publication_status', 'published')
+    : supabase
+        .from('products')
+        .select(PRODUCT_SELECT, { count: 'exact' })
+        .eq('publication_status', 'published');
 
-    if (catErr) {
-      throw new Error(mapSupabaseError(catErr, 'Gagal memuat kategori produk.'));
-    }
-    if (!catData) {
-      return { items: [], total: 0, page, pageSize, totalPages: 1 };
-    }
-    resolvedCategoryId = catData.id;
-  }
-
-  let query = supabase
-    .from('products')
-    .select(PRODUCT_SELECT, { count: 'exact' })
-    .eq('publication_status', 'published');
-
-  if (resolvedCategoryId) {
-    query = query.eq('category_id', resolvedCategoryId);
+  if (filters.categoryId) {
+    query = query.eq('category_id', filters.categoryId);
+  } else if (filters.categorySlug) {
+    query = query.eq('category.slug', filters.categorySlug).eq('category.is_active', true);
   }
 
   if (filters.availability && filters.availability !== 'all') {

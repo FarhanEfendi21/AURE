@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type ReactNode,
+} from 'react';
 import './CircularGallery.css';
 
 export interface CircularGalleryItem {
@@ -40,6 +47,10 @@ export interface CircularGalleryProps extends HTMLAttributes<HTMLDivElement> {
   onItemClick?: (item: CircularGalleryItem, index: number) => void;
   onActiveChange?: (index: number) => void;
   dpr?: number;
+  /** Accessible fallback UI rendered when WebGL2 is unavailable or context is lost */
+  fallback?: ReactNode;
+  pauseLabel?: string;
+  playLabel?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -68,6 +79,7 @@ interface GallerySettings {
   onItemClick?: (item: CircularGalleryItem, index: number) => void;
   onActiveChange?: (index: number) => void;
   dpr?: number;
+  paused: boolean;
 }
 
 interface TextureEntry {
@@ -153,6 +165,7 @@ const CLASSES = {
   captionText: 'circular-gallery-caption-text',
   action: 'circular-gallery-action',
   close: 'circular-gallery-close',
+  pause: 'circular-gallery-pause',
   hidden: 'circular-gallery-hidden',
 };
 
@@ -402,6 +415,9 @@ export function CircularGallery({
   onItemClick,
   onActiveChange,
   dpr,
+  fallback,
+  pauseLabel = 'Pause gallery auto-scroll',
+  playLabel = 'Resume gallery auto-scroll',
   className = '',
   style,
   ...rest
@@ -415,6 +431,8 @@ export function CircularGallery({
   const fontRef = useRef(font);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const list = Array.isArray(items) && items.length ? items : DEFAULT_ITEMS;
   const settings: GallerySettings = {
@@ -441,6 +459,7 @@ export function CircularGallery({
     onItemClick,
     onActiveChange,
     dpr,
+    paused,
   };
   const settingsRef = useRef<GallerySettings>(settings);
 
@@ -467,17 +486,30 @@ export function CircularGallery({
     const canvas = canvasRef.current;
     const labelLayer = labelsRef.current;
     const caption = captionRef.current;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: true,
-      depth: false,
-      stencil: false,
-    });
-    if (!container || !canvas || !labelLayer || !caption || !gl) return undefined;
+    if (!container || !canvas || !labelLayer || !caption) return undefined;
+
+    let gl: WebGL2RenderingContext | null = null;
+    try {
+      gl = canvas.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: true,
+        depth: false,
+        stencil: false,
+      });
+    } catch {
+      gl = null;
+    }
+    if (!gl) {
+      setWebglUnavailable(true);
+      return undefined;
+    }
 
     const program = link(gl);
-    if (!program) return undefined;
+    if (!program) {
+      setWebglUnavailable(true);
+      return undefined;
+    }
     const u = program.uniforms;
 
     const vertices: number[] = [];
@@ -902,14 +934,28 @@ export function CircularGallery({
       last = now;
 
       if (s.items !== lastItems) {
+        const prevKey = lastItems?.map((i) => i.image).join('|') ?? '';
+        const nextKey = s.items.map((i) => i.image).join('|');
         lastItems = s.items;
         prune(s.items);
         s.items.forEach((item) => textureFor(item.image));
+        if (prevKey !== nextKey) {
+          if (state.openTarget > 0) {
+            state.openTarget = 0;
+            setOpen(false);
+          }
+          state.target = 0;
+          state.active = 0;
+          setActive(0);
+        }
       }
 
+      const windowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
       const idle = now - state.lastInput > 1800;
       const auto =
         Boolean(s.autoScroll) &&
+        !s.paused &&
+        windowFocused &&
         !reduce &&
         !state.drag &&
         state.open < 0.01 &&
@@ -984,7 +1030,7 @@ export function CircularGallery({
       placeLabels(metrics);
 
       const moving =
-        (Boolean(s.autoScroll) && !reduce) ||
+        (Boolean(s.autoScroll) && !s.paused && windowFocused && !reduce) ||
         state.scroll !== state.target ||
         state.velocity !== 0 ||
         state.open !== state.openTarget ||
@@ -1051,7 +1097,8 @@ export function CircularGallery({
       if (
         event.button !== 0 ||
         target?.closest('[data-gallery-close]') ||
-        target?.closest('[data-gallery-action]')
+        target?.closest('[data-gallery-action]') ||
+        target?.closest('[data-gallery-pause]')
       ) {
         return;
       }
@@ -1148,8 +1195,13 @@ export function CircularGallery({
     };
 
     const onWheel = (event: WheelEvent) => {
+      const isHorizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      const isModifiedVertical = event.shiftKey && event.deltaY !== 0;
+      const isOpenModal = state.openTarget > 0;
+      if (!isHorizontal && !isModifiedVertical && !isOpenModal) return;
+
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? view.height : 1;
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      const delta = isHorizontal ? event.deltaX : event.deltaY;
       if (!delta) return;
       event.preventDefault();
       state.target += delta * unit * (settingsRef.current.scrollSpeed / 2);
@@ -1213,6 +1265,17 @@ export function CircularGallery({
       wake();
     };
 
+    const onWindowFocus = () => {
+      last = 0;
+      wake();
+    };
+
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      cancelAnimationFrame(raf);
+      setWebglUnavailable(true);
+    };
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver((entries) => {
@@ -1233,7 +1296,9 @@ export function CircularGallery({
     container.addEventListener('keydown', onKeyDown);
     container.addEventListener('focusin', onFocusIn);
     container.addEventListener('focusout', onFocusOut);
+    canvas.addEventListener('webglcontextlost', onContextLost);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onWindowFocus);
     document.addEventListener('keydown', onAnyKey, true);
     document.addEventListener('pointerdown', onAnyPointer, true);
 
@@ -1272,7 +1337,9 @@ export function CircularGallery({
       container.removeEventListener('keydown', onKeyDown);
       container.removeEventListener('focusin', onFocusIn);
       container.removeEventListener('focusout', onFocusOut);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onWindowFocus);
       document.removeEventListener('keydown', onAnyKey, true);
       document.removeEventListener('pointerdown', onAnyPointer, true);
       labelLayer.replaceChildren();
@@ -1288,6 +1355,10 @@ export function CircularGallery({
 
   const count = list.length;
   const current = list[active % count] || list[0];
+
+  if (webglUnavailable && fallback !== undefined) {
+    return <>{fallback}</>;
+  }
 
   return (
     <div
@@ -1347,6 +1418,28 @@ export function CircularGallery({
           />
         </svg>
       </button>
+      {Boolean(autoScroll) && !open && (
+        <button
+          type="button"
+          className={CLASSES.pause}
+          data-gallery-pause=""
+          aria-pressed={paused}
+          aria-label={paused ? playLabel : pauseLabel}
+          title={paused ? playLabel : pauseLabel}
+          onClick={() => setPaused((prev) => !prev)}
+        >
+          {paused ? (
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M4.5 3.25a.75.75 0 0 1 1.14-.64l7 4.25a.75.75 0 0 1 0 1.28l-7 4.25A.75.75 0 0 1 4.5 11.75v-8.5Z" />
+            </svg>
+          ) : (
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <rect x="4" y="3" width="2.75" height="10" rx="1" />
+              <rect x="9.25" y="3" width="2.75" height="10" rx="1" />
+            </svg>
+          )}
+        </button>
+      )}
       <ul className={CLASSES.hidden} data-gallery-list="">
         {list.map((item, index) => (
           <li key={`${item.image}-${index}`}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ExternalLink, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -15,7 +15,38 @@ import {
 } from '@/lib/formatters';
 import { storeSettingsSchema, type StoreSettingsFormValues } from '@/lib/validators/schemas';
 import { Button } from '@/components/ui/Button';
+import { UnsavedChangesDialog } from '@/components/ui/Dialog';
 import { FieldWrapper, Input, Textarea } from '@/components/ui/Input';
+
+function WhatsAppLivePreview({ control }: { control: Control<StoreSettingsFormValues> }) {
+  const { locale, t } = useLanguage();
+  const rawWa = useWatch({ control, name: 'whatsapp_number' }) ?? '';
+  const watchedStoreName = useWatch({ control, name: 'store_name' }) || 'AURE';
+  const normalizedWa = normalizeWhatsAppNumber(rawWa);
+  const previewWaUrl = isValidWhatsAppNumber(normalizedWa)
+    ? buildWhatsAppGeneralUrl(normalizedWa, watchedStoreName, locale)
+    : '';
+
+  if (!previewWaUrl) return null;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
+      <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
+        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+        {t('adminSet.waSavedFormat', { number: normalizedWa })}
+      </span>
+      <a
+        href={previewWaUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
+      >
+        <span>{t('adminSet.waTestLink')}</span>
+        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+      </a>
+    </div>
+  );
+}
 
 export function AdminSettingsPage() {
   const { t } = useLanguage();
@@ -30,8 +61,8 @@ export function AdminSettingsPage() {
 
   const {
     register,
+    control,
     handleSubmit,
-    watch,
     reset,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<StoreSettingsFormValues>({
@@ -48,7 +79,7 @@ export function AdminSettingsPage() {
     },
   });
 
-  useUnsavedChanges(isDirty);
+  const { blocker } = useUnsavedChanges(isDirty);
 
   const hydratedRef = useRef(false);
 
@@ -67,13 +98,6 @@ export function AdminSettingsPage() {
       show_sold_products: settings.show_sold_products,
     });
   }, [settings, reset]);
-
-  const rawWa = watch('whatsapp_number') ?? '';
-  const watchedStoreName = watch('store_name') || 'Toko';
-  const normalizedWa = normalizeWhatsAppNumber(rawWa);
-  const previewWaUrl = isValidWhatsAppNumber(normalizedWa)
-    ? buildWhatsAppGeneralUrl(normalizedWa, watchedStoreName)
-    : '';
 
   const onSubmit = async (values: StoreSettingsFormValues) => {
     try {
@@ -125,14 +149,14 @@ export function AdminSettingsPage() {
       >
         <FieldWrapper
           id="set-name"
-          label="Nama Toko / Brand"
+          label={t('adminSet.nameLabel')}
           required
           error={errors.store_name?.message}
         >
           <Input
             id="set-name"
             autoComplete="organization"
-            placeholder="Contoh: AURE…"
+            placeholder="AURE…"
             hasError={Boolean(errors.store_name)}
             {...register('store_name')}
           />
@@ -140,14 +164,14 @@ export function AdminSettingsPage() {
 
         <FieldWrapper
           id="set-desc"
-          label="Deskripsi Singkat Toko"
-          helperText="Tampil pada beranda, footer, dan metadata berbagi tautan."
+          label={t('adminSet.descLabel')}
+          helperText={t('adminSet.descHelper')}
           error={errors.short_description?.message}
         >
           <Textarea
             id="set-desc"
             rows={3}
-            placeholder="Jelaskan singkat kurasi toko Anda…"
+            placeholder="CURATED PRELOVED GOODS…"
             hasError={Boolean(errors.short_description)}
             {...register('short_description')}
           />
@@ -156,9 +180,9 @@ export function AdminSettingsPage() {
         <div className="space-y-2">
           <FieldWrapper
             id="set-wa"
-            label="Nomor WhatsApp Bisnis"
+            label={t('adminSet.waLabel')}
             required
-            helperText="Otomatis dinormalisasi ke format kode negara tanpa simbol, misalnya 6281234567890."
+            helperText={t('adminSet.waHelper')}
             error={errors.whatsapp_number?.message}
           >
             <Input
@@ -172,36 +196,20 @@ export function AdminSettingsPage() {
             />
           </FieldWrapper>
 
-          {previewWaUrl && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200">
-              <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                Format tersimpan: {normalizedWa}
-              </span>
-              <a
-                href={previewWaUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold underline underline-offset-2"
-              >
-                <span>Uji Tautan wa.me</span>
-                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-              </a>
-            </div>
-          )}
+          <WhatsAppLivePreview control={control} />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FieldWrapper
             id="set-ig"
-            label="Tautan Instagram"
+            label={t('adminSet.igLabel')}
             error={errors.instagram_url?.message}
           >
             <Input
               id="set-ig"
               type="url"
               spellCheck={false}
-              placeholder="https://instagram.com/tokoanda…"
+              placeholder="https://instagram.com/aure.preloved…"
               hasError={Boolean(errors.instagram_url)}
               {...register('instagram_url')}
             />
@@ -209,14 +217,14 @@ export function AdminSettingsPage() {
 
           <FieldWrapper
             id="set-tt"
-            label="Tautan TikTok"
+            label={t('adminSet.ttLabel')}
             error={errors.tiktok_url?.message}
           >
             <Input
               id="set-tt"
               type="url"
               spellCheck={false}
-              placeholder="https://tiktok.com/@tokoanda…"
+              placeholder="https://tiktok.com/@aure.preloved…"
               hasError={Boolean(errors.tiktok_url)}
               {...register('tiktok_url')}
             />
@@ -224,14 +232,14 @@ export function AdminSettingsPage() {
 
           <FieldWrapper
             id="set-email"
-            label="Email Kontak Publik"
+            label={t('adminSet.emailLabel')}
             error={errors.contact_email?.message}
           >
             <Input
               id="set-email"
               type="email"
               spellCheck={false}
-              placeholder="halo@tokoanda.id…"
+              placeholder="halo@aurepreloved.id…"
               hasError={Boolean(errors.contact_email)}
               {...register('contact_email')}
             />
@@ -239,14 +247,14 @@ export function AdminSettingsPage() {
 
           <FieldWrapper
             id="set-location"
-            label="Lokasi Umum Pengiriman"
-            helperText="Gunakan kota/wilayah umum saja (bukan alamat pribadi)."
+            label={t('adminSet.locationLabel')}
+            helperText={t('adminSet.locationHelper')}
             error={errors.location_label?.message}
           >
             <Input
               id="set-location"
               autoComplete="off"
-              placeholder="Contoh: Jakarta Selatan…"
+              placeholder="Jakarta Selatan…"
               hasError={Boolean(errors.location_label)}
               {...register('location_label')}
             />
@@ -261,9 +269,9 @@ export function AdminSettingsPage() {
           />
           <span className="text-xs leading-relaxed text-[#6B6B73] dark:text-[#A1A1AA]">
             <strong className="block text-sm font-medium text-[#18181B] dark:text-[#F4F4F5]">
-              Tampilkan produk berstatus Terjual di katalog default
+              {t('adminSet.showSoldTitle')}
             </strong>
-            Produk terjual tetap menampilkan lencana “Terjual” agar tautan lama dan riwayat kurasi tidak hilang.
+            {t('adminSet.showSoldDesc')}
           </span>
         </label>
 
@@ -278,6 +286,8 @@ export function AdminSettingsPage() {
           </Button>
         </div>
       </form>
+
+      <UnsavedChangesDialog blocker={blocker} />
     </div>
   );
 }

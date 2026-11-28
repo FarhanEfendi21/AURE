@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
+import { useLanguage } from '@/hooks/language-context';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import {
@@ -13,26 +14,48 @@ import {
   useCreateProduct,
   useUpdateProduct,
 } from '@/hooks/useStoreData';
-import { slugify } from '@/lib/formatters';
-import { productFormSchema, type ProductFormValues } from '@/lib/validators/schemas';
+import { formatRupiah, slugify } from '@/lib/formatters';
+import {
+  getSafeRedirectPath,
+  productFormSchema,
+  type ProductFormValues,
+} from '@/lib/validators/schemas';
 import { uploadProductImage } from '@/services/storage.service';
 import {
   ProductImageManager,
   type QueuedImageItem,
 } from '@/features/products/ProductImageManager';
 import { Button } from '@/components/ui/Button';
+import { UnsavedChangesDialog } from '@/components/ui/Dialog';
 import { FieldWrapper, Input, Select, Textarea } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+function PriceFormattedReadout({ control }: { control: Control<ProductFormValues> }) {
+  const rawPrice = useWatch({ control, name: 'price' });
+  const numeric = Number(rawPrice);
+  if (!Number.isFinite(numeric) || numeric <= 0) return null;
+  return (
+    <p className="text-xs font-medium text-[#18181B] dark:text-[#F4F4F5] tabular-nums">
+      = {formatRupiah(numeric)}
+    </p>
+  );
+}
+
 export function AdminProductFormPage() {
+  const { t } = useLanguage();
   const { id } = useParams();
   const isEditMode = Boolean(id);
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo = getSafeRedirectPath(
+    (location.state as { returnTo?: string } | null)?.returnTo,
+    '/admin/products',
+  );
   const isOnline = useOnlineStatus();
 
   useDocumentMeta({
-    title: isEditMode ? 'Edit Produk — Admin' : 'Tambah Produk — Admin',
-    description: 'Formulir pengelolaan data produk dan foto preloved.',
+    title: `${isEditMode ? t('adminForm.editTitle') : t('adminForm.newTitle')} — AURE`,
+    description: t('admin.productsSubtitle'),
   });
 
   const { data: categories = [], isLoading: categoriesLoading } = useAdminCategories();
@@ -53,8 +76,9 @@ export function AdminProductFormPage() {
 
   const {
     register,
+    control,
+    getValues,
     handleSubmit,
-    watch,
     setValue,
     reset,
     formState: { errors, isDirty, isSubmitting },
@@ -78,7 +102,7 @@ export function AdminProductFormPage() {
     },
   });
 
-  useUnsavedChanges(isDirty || queuedImages.length > 0);
+  const { blocker, bypassNavigation } = useUnsavedChanges(isDirty || queuedImages.length > 0);
 
   useEffect(() => {
     hydratedProductIdRef.current = null;
@@ -109,25 +133,9 @@ export function AdminProductFormPage() {
     });
   }, [isEditMode, existingProduct, reset]);
 
-  // Auto-generate slug from name when creating a new product
-  const watchedName = watch('name');
-  const watchedPrice = watch('price');
-  const watchedBrand = watch('brand');
-  const watchedSize = watch('size');
-  const watchedCategoryId = watch('category_id');
-  const watchedCondition = watch('condition');
-  const watchedAvailability = watch('availability_status');
-  const watchedIsFeatured = watch('is_featured');
-  const selectedCategoryName = categories.find((c) => c.id === watchedCategoryId)?.name;
-  useEffect(() => {
-    if (!isEditMode && !manualSlugRef.current) {
-      setValue('slug', slugify(watchedName), { shouldValidate: false });
-    }
-  }, [watchedName, isEditMode, setValue]);
-
   const onSubmit = async (values: ProductFormValues, overridePublication?: 'draft' | 'published') => {
     if (!isOnline) {
-      toast.error('Tidak dapat menyimpan perubahan saat offline.');
+      toast.error(t('offline.adminBanner'));
       return;
     }
 
@@ -147,6 +155,7 @@ export function AdminProductFormPage() {
         // Upload queued photos after product record exists
         if (queuedImages.length > 0) {
           let failedCount = 0;
+          const hasExplicitCover = queuedImages.some((q) => q.isCover);
           for (let i = 0; i < queuedImages.length; i++) {
             const item = queuedImages[i];
             try {
@@ -155,7 +164,7 @@ export function AdminProductFormPage() {
                 file: item.file,
                 altText: item.altText || `Foto ${created.name}`,
                 sortOrder: i,
-                isCover: item.isCover || i === 0,
+                isCover: hasExplicitCover ? item.isCover : i === 0,
               });
             } catch (uploadErr) {
               failedCount++;
@@ -171,6 +180,7 @@ export function AdminProductFormPage() {
             toast.warning(
               `Produk tersimpan, namun ${failedCount} foto gagal diunggah. Anda dapat mencoba unggah ulang di halaman edit.`,
             );
+            bypassNavigation();
             setQueuedImages([]);
             navigate(`/admin/products/${created.id}/edit`, { replace: true });
             return;
@@ -182,8 +192,9 @@ export function AdminProductFormPage() {
             ? 'Produk berhasil dipublikasikan ke storefront.'
             : 'Produk berhasil disimpan sebagai draf.',
         );
+        bypassNavigation();
         setQueuedImages([]);
-        navigate('/admin/products', { replace: true });
+        navigate(returnTo, { replace: true });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Gagal menyimpan produk.');
@@ -196,7 +207,7 @@ export function AdminProductFormPage() {
     return (
       <div className="flex min-h-[40vh] items-center justify-center gap-2 text-sm text-[#6B6B73] dark:text-[#A1A1AA]">
         <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-        <span>Memuat data produk…</span>
+        <span>{t('common.loading')}</span>
       </div>
     );
   }
@@ -204,14 +215,14 @@ export function AdminProductFormPage() {
   if (isEditMode && (productError || !existingProduct)) {
     return (
       <EmptyState
-        title="Produk tidak ditemukan"
-        description="Data produk tidak dapat dimuat atau sudah dihapus."
+        title={t('adminForm.notFoundTitle')}
+        description={t('adminForm.notFoundDesc')}
         action={
           <Link
-            to="/admin/products"
+            to={returnTo}
             className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#18181B] px-4 text-sm font-medium text-white hover:bg-[#27272A] dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white transition-colors"
           >
-            Kembali ke Daftar Produk
+            {t('adminForm.backToList')}
           </Link>
         }
       />
@@ -225,14 +236,14 @@ export function AdminProductFormPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link
-            to="/admin/products"
+            to={returnTo}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B6B73] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Kembali ke Daftar Produk</span>
+            <span>{t('adminForm.backToList')}</span>
           </Link>
           <h1 className="mt-1.5 font-display-serif text-2xl sm:text-3xl font-normal tracking-tight text-[#18181B] dark:text-[#F4F4F5]">
-            {isEditMode ? 'Edit Produk' : 'Tambah Produk Baru'}
+            {isEditMode ? t('adminForm.editTitle') : t('adminForm.newTitle')}
           </h1>
         </div>
 
@@ -243,7 +254,7 @@ export function AdminProductFormPage() {
             rel="noopener noreferrer"
             className="inline-flex h-10 items-center rounded-[10px] border border-[#EAE8E3] bg-white px-4 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5] dark:hover:bg-[#1C1C22] transition-colors"
           >
-            Lihat di Storefront →
+            {t('adminForm.viewOnStorefront')}
           </Link>
         )}
       </div>
@@ -253,11 +264,11 @@ export function AdminProductFormPage() {
           role="alert"
           className="rounded-[12px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-200"
         >
-          Belum ada kategori tersedia. Tambahkan minimal satu kategori di menu{' '}
+          {t('adminForm.noCategoryWarningPre')}{' '}
           <Link to="/admin/categories" className="font-semibold underline">
-            Kategori
+            {t('admin.categories')}
           </Link>{' '}
-          sebelum menyimpan produk.
+          {t('adminForm.noCategoryWarningPost')}
         </div>
       )}
 
@@ -270,24 +281,35 @@ export function AdminProductFormPage() {
         <div className="lg:col-span-8 space-y-6">
           <section className="rounded-[14px] border border-[#EAE8E3] bg-white p-5 sm:p-6 space-y-4 dark:border-white/[0.08] dark:bg-[#141418]">
             <h2 className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]">
-              Informasi Dasar
+              {t('adminForm.basicInfo')}
             </h2>
 
-            <FieldWrapper id="prod-name" label="Nama Produk" required error={errors.name?.message}>
+            <FieldWrapper
+              id="prod-name"
+              label={t('adminForm.nameLabel')}
+              required
+              error={errors.name?.message}
+            >
               <Input
                 id="prod-name"
                 autoComplete="off"
-                placeholder="Contoh: Kemeja Linen Putih Uniqlo…"
+                placeholder={t('adminForm.namePlaceholder')}
                 hasError={Boolean(errors.name)}
-                {...register('name')}
+                {...register('name', {
+                  onChange: (e: ChangeEvent<HTMLInputElement>) => {
+                    if (!isEditMode && !manualSlugRef.current) {
+                      setValue('slug', slugify(e.target.value), { shouldValidate: false });
+                    }
+                  },
+                })}
               />
             </FieldWrapper>
 
             <FieldWrapper
               id="prod-slug"
-              label="Slug URL"
+              label={t('adminForm.slugLabel')}
               required
-              helperText="Dipakai sebagai alamat produk (/products/slug-produk). Harus unik."
+              helperText={t('adminForm.slugHelper')}
               error={errors.slug?.message}
             >
               <Input
@@ -305,28 +327,32 @@ export function AdminProductFormPage() {
             </FieldWrapper>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <FieldWrapper
-                id="prod-price"
-                label="Harga (IDR)"
-                required
-                helperText="Angka bulat Rupiah tanpa titik/simbol, mis. 125000."
-                error={errors.price?.message}
-              >
-                <Input
+              <div className="space-y-1.5">
+                <FieldWrapper
                   id="prod-price"
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  step={1000}
-                  placeholder="125000…"
-                  hasError={Boolean(errors.price)}
-                  {...register('price')}
-                />
-              </FieldWrapper>
+                  label={t('adminForm.priceLabel')}
+                  required
+                  helperText={t('adminForm.priceHelper')}
+                  error={errors.price?.message}
+                >
+                  <Input
+                    id="prod-price"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1000}
+                    placeholder="125000…"
+                    hasError={Boolean(errors.price)}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    {...register('price')}
+                  />
+                </FieldWrapper>
+                <PriceFormattedReadout control={control} />
+              </div>
 
               <FieldWrapper
                 id="prod-condition"
-                label="Kondisi Barang"
+                label={t('adminForm.conditionLabel')}
                 required
                 error={errors.condition?.message}
               >
@@ -335,24 +361,24 @@ export function AdminProductFormPage() {
                   hasError={Boolean(errors.condition)}
                   {...register('condition')}
                 >
-                  <option value="like_new">Seperti Baru</option>
-                  <option value="good">Bagus</option>
-                  <option value="fair">Layak Pakai</option>
+                  <option value="like_new">{t('condition.like_new')}</option>
+                  <option value="good">{t('condition.good')}</option>
+                  <option value="fair">{t('condition.fair')}</option>
                 </Select>
               </FieldWrapper>
             </div>
 
             <FieldWrapper
               id="prod-description"
-              label="Deskripsi & Catatan Kondisi"
+              label={t('adminForm.descLabel')}
               required
-              helperText="Jelaskan bahan, detail penting, dan kekurangan/minor defect secara jujur."
+              helperText={t('adminForm.descHelper')}
               error={errors.description?.message}
             >
               <Textarea
                 id="prod-description"
                 rows={5}
-                placeholder="Contoh: Kemeja linen adem dipakai 2 kali. Tidak ada noda, kancing lengkap…"
+                placeholder={t('adminForm.descPlaceholder')}
                 hasError={Boolean(errors.description)}
                 {...register('description')}
               />
@@ -362,42 +388,58 @@ export function AdminProductFormPage() {
           {/* Optional Attributes */}
           <section className="rounded-[14px] border border-[#EAE8E3] bg-white p-5 sm:p-6 space-y-4 dark:border-white/[0.08] dark:bg-[#141418]">
             <h2 className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]">
-              Detail Tambahan (Opsional)
+              {t('adminForm.extraDetails')}
             </h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <FieldWrapper id="prod-brand" label="Merek" error={errors.brand?.message}>
+              <FieldWrapper
+                id="prod-brand"
+                label={t('adminForm.brandLabel')}
+                error={errors.brand?.message}
+              >
                 <Input
                   id="prod-brand"
                   autoComplete="off"
-                  placeholder="Contoh: Uniqlo, Zara, Lokal…"
+                  placeholder={t('adminForm.brandPlaceholder')}
                   {...register('brand')}
                 />
               </FieldWrapper>
 
-              <FieldWrapper id="prod-size" label="Ukuran" error={errors.size?.message}>
+              <FieldWrapper
+                id="prod-size"
+                label={t('adminForm.sizeLabel')}
+                error={errors.size?.message}
+              >
                 <Input
                   id="prod-size"
                   autoComplete="off"
-                  placeholder="Contoh: M / 27 / 38 / All Size…"
+                  placeholder={t('adminForm.sizePlaceholder')}
                   {...register('size')}
                 />
               </FieldWrapper>
 
-              <FieldWrapper id="prod-color" label="Warna" error={errors.color?.message}>
+              <FieldWrapper
+                id="prod-color"
+                label={t('adminForm.colorLabel')}
+                error={errors.color?.message}
+              >
                 <Input
                   id="prod-color"
                   autoComplete="off"
-                  placeholder="Contoh: Putih gading, Hitam…"
+                  placeholder={t('adminForm.colorPlaceholder')}
                   {...register('color')}
                 />
               </FieldWrapper>
 
-              <FieldWrapper id="prod-material" label="Bahan" error={errors.material?.message}>
+              <FieldWrapper
+                id="prod-material"
+                label={t('adminForm.materialLabel')}
+                error={errors.material?.message}
+              >
                 <Input
                   id="prod-material"
                   autoComplete="off"
-                  placeholder="Contoh: 100% Linen, Katun, Kulit…"
+                  placeholder={t('adminForm.materialPlaceholder')}
                   {...register('material')}
                 />
               </FieldWrapper>
@@ -405,14 +447,14 @@ export function AdminProductFormPage() {
 
             <FieldWrapper
               id="prod-measurements"
-              label="Detail Pengukuran"
-              helperText="Cantumkan lingkar dada, panjang baju, panjang insole, atau dimensi tas."
+              label={t('adminForm.measurementsLabel')}
+              helperText={t('adminForm.measurementsHelper')}
               error={errors.measurements?.message}
             >
               <Textarea
                 id="prod-measurements"
                 rows={3}
-                placeholder="Contoh: Lingkar dada 104 cm, panjang 68 cm, panjang lengan 58 cm…"
+                placeholder={t('adminForm.measurementsPlaceholder')}
                 {...register('measurements')}
               />
             </FieldWrapper>
@@ -422,16 +464,18 @@ export function AdminProductFormPage() {
           <section className="rounded-[14px] border border-[#EAE8E3] bg-white p-5 sm:p-6 dark:border-white/[0.08] dark:bg-[#141418]">
             <ProductImageManager
               productId={isEditMode ? id ?? null : null}
-              productName={watchedName}
-              previewMeta={{
-                name: watchedName,
-                price: Number(watchedPrice) || 0,
-                brand: watchedBrand || undefined,
-                categoryName: selectedCategoryName,
-                size: watchedSize || undefined,
-                condition: watchedCondition,
-                availabilityStatus: watchedAvailability,
-                isFeatured: Boolean(watchedIsFeatured),
+              getPreviewMeta={() => {
+                const v = getValues();
+                return {
+                  name: v.name,
+                  price: Number(v.price) || 0,
+                  brand: v.brand || undefined,
+                  categoryName: categories.find((c) => c.id === v.category_id)?.name,
+                  size: v.size || undefined,
+                  condition: v.condition,
+                  availabilityStatus: v.availability_status,
+                  isFeatured: Boolean(v.is_featured),
+                };
               }}
               existingImages={existingProduct?.product_images ?? []}
               onExistingImagesChange={() => void refetchProduct()}
@@ -446,12 +490,12 @@ export function AdminProductFormPage() {
         <div className="lg:col-span-4 space-y-6">
           <section className="rounded-[14px] border border-[#EAE8E3] bg-white p-5 space-y-4 dark:border-white/[0.08] dark:bg-[#141418]">
             <h2 className="text-base font-medium text-[#18181B] dark:text-[#F4F4F5]">
-              Kategori & Status
+              {t('adminForm.categoryAndStatus')}
             </h2>
 
             <FieldWrapper
               id="prod-category"
-              label="Kategori"
+              label={t('admin.categories')}
               required
               error={errors.category_id?.message}
             >
@@ -460,11 +504,11 @@ export function AdminProductFormPage() {
                 hasError={Boolean(errors.category_id)}
                 {...register('category_id')}
               >
-                <option value="">Pilih kategori…</option>
+                <option value="">{t('adminForm.selectCategory')}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}
-                    {!cat.is_active ? ' (Nonaktif)' : ''}
+                    {!cat.is_active ? t('admin.inactiveSuffix') : ''}
                   </option>
                 ))}
               </Select>
@@ -472,29 +516,29 @@ export function AdminProductFormPage() {
 
             <FieldWrapper
               id="prod-availability"
-              label="Status Ketersediaan"
+              label={t('adminForm.availLabel')}
               required
-              helperText="Terpisah dari status publikasi."
+              helperText={t('adminForm.availHelper')}
               error={errors.availability_status?.message}
             >
               <Select id="prod-availability" {...register('availability_status')}>
-                <option value="available">Tersedia</option>
-                <option value="reserved">Dipesan (Reserved)</option>
-                <option value="sold">Terjual (Sold)</option>
+                <option value="available">{t('availability.available')}</option>
+                <option value="reserved">{t('availability.reserved')}</option>
+                <option value="sold">{t('availability.sold')}</option>
               </Select>
             </FieldWrapper>
 
             {isEditMode && (
               <FieldWrapper
                 id="prod-publication"
-                label="Status Publikasi"
+                label={t('adminForm.pubLabel')}
                 required
                 error={errors.publication_status?.message}
               >
                 <Select id="prod-publication" {...register('publication_status')}>
-                  <option value="draft">Draf (Hanya Admin)</option>
-                  <option value="published">Dipublikasikan (Publik)</option>
-                  <option value="archived">Diarsipkan (Tersembunyi)</option>
+                  <option value="draft">{t('publication.draft')}</option>
+                  <option value="published">{t('publication.published')}</option>
+                  <option value="archived">{t('publication.archived')}</option>
                 </Select>
               </FieldWrapper>
             )}
@@ -507,9 +551,9 @@ export function AdminProductFormPage() {
               />
               <span className="text-xs leading-relaxed text-[#6B6B73] dark:text-[#A1A1AA]">
                 <strong className="block text-sm font-medium text-[#18181B] dark:text-[#F4F4F5]">
-                  Produk Unggulan
+                  {t('adminForm.featuredTitle')}
                 </strong>
-                Tampilkan pada bagian Kurasi Editor di halaman beranda.
+                {t('adminForm.featuredDesc')}
               </span>
             </label>
           </section>
@@ -521,9 +565,9 @@ export function AdminProductFormPage() {
                 className="w-full"
                 disabled={!isOnline || busy}
                 isLoading={busy}
-                loadingLabel="Menyimpan…"
+                loadingLabel={t('common.saving')}
               >
-                Simpan Perubahan
+                {t('adminForm.saveChanges')}
               </Button>
             ) : (
               <>
@@ -532,10 +576,10 @@ export function AdminProductFormPage() {
                   className="w-full"
                   disabled={!isOnline || busy}
                   isLoading={busy && submittingStatus === 'published'}
-                  loadingLabel="Memublikasikan…"
+                  loadingLabel={t('adminForm.publishing')}
                   onClick={handleSubmit((vals) => onSubmit(vals, 'published'))}
                 >
-                  Publikasikan Produk
+                  {t('adminForm.publishProduct')}
                 </Button>
                 <Button
                   type="button"
@@ -543,23 +587,25 @@ export function AdminProductFormPage() {
                   className="w-full"
                   disabled={!isOnline || busy}
                   isLoading={busy && submittingStatus === 'draft'}
-                  loadingLabel="Menyimpan Draf…"
+                  loadingLabel={t('adminForm.savingDraft')}
                   onClick={handleSubmit((vals) => onSubmit(vals, 'draft'))}
                 >
-                  Simpan sebagai Draf
+                  {t('adminForm.saveDraft')}
                 </Button>
               </>
             )}
 
             <Link
-              to="/admin/products"
+              to={returnTo}
               className="flex h-10 w-full items-center justify-center rounded-[10px] text-sm font-medium text-[#6B6B73] hover:bg-[#FAF9F7] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:bg-white/[0.05] dark:hover:text-[#F4F4F5] transition-colors"
             >
-              Batal
+              {t('common.cancel')}
             </Link>
           </section>
         </div>
       </form>
+
+      <UnsavedChangesDialog blocker={blocker} />
     </div>
   );
 }

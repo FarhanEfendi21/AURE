@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { useDocumentMeta } from '@/hooks/useDocumentMeta';
@@ -14,9 +14,14 @@ import {
 } from '@/lib/formatters';
 import { getPublicImageUrl } from '@/lib/supabase/client';
 import { ProductCard } from '@/components/products/ProductCard';
-import { CircularGallery, type CircularGalleryItem } from '@/components/ui/CircularGallery';
-import { ProductGridSkeleton } from '@/components/ui/Skeleton';
+import type { CircularGalleryItem } from '@/components/ui/CircularGallery';
+import { CircularGallerySkeleton } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
+import { RealtimeClock } from '@/components/ui/RealtimeClock';
+
+const CircularGallery = lazy(() =>
+  import('@/components/ui/CircularGallery').then((m) => ({ default: m.CircularGallery })),
+);
 
 const MIN_GALLERY_SLOTS = 7;
 
@@ -131,10 +136,14 @@ export function HomePage() {
       {/* Editorial Minimalist Hero */}
       <section className="mx-auto max-w-5xl px-4 pt-14 pb-10 sm:px-6 sm:pt-20 sm:pb-12 lg:px-8">
         <div className="mx-auto max-w-2xl text-center animate-fade-up">
-          {/* Quiet Brand Eyebrow */}
-          <p className="inline-flex items-center rounded-[6px] bg-[#EFECE6] px-3 py-1 text-[11px] font-medium tracking-[0.16em] uppercase text-[#6B6860] dark:bg-[#19191F] dark:text-[#A1A1AA]">
-            {store.store_name} · CURATED PRELOVED GOODS
-          </p>
+          <div className="flex flex-col items-center gap-2.5">
+            <RealtimeClock />
+
+            {/* Quiet Brand Eyebrow */}
+            <p className="inline-flex items-center rounded-[6px] bg-[#EFECE6] px-3 py-1 text-[11px] font-medium tracking-[0.16em] uppercase text-[#6B6860] dark:bg-[#19191F] dark:text-[#A1A1AA]">
+              {store.store_name} · CURATED PRELOVED GOODS
+            </p>
+          </div>
 
           {/* Expressive Lora Headline with Selective Italic Accent */}
           <h1 className="mt-6 font-display-serif text-4xl sm:text-5xl lg:text-[54px] font-normal leading-[1.14] tracking-[-0.02em] text-[#18181B] dark:text-[#F4F4F5]">
@@ -280,7 +289,7 @@ export function HomePage() {
           )}
 
           {latestLoading ? (
-            <ProductGridSkeleton count={8} />
+            <CircularGallerySkeleton />
           ) : latestError ? (
             <div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[#E2DFD9] bg-white/80 px-6 py-16 text-center dark:border-white/[0.1] dark:bg-[#121216]">
               <p className="text-sm font-medium text-[#18181B] dark:text-[#F4F4F5]">
@@ -321,9 +330,8 @@ export function HomePage() {
               )}
             </div>
           ) : (
-            <div className="relative h-[440px] sm:h-[520px] lg:h-[560px] w-full">
+            <Suspense fallback={<CircularGallerySkeleton />}>
               <CircularGallery
-                key={selectedCategoryId || 'all'}
                 items={galleryItems}
                 bend={2.4}
                 wave={0}
@@ -337,9 +345,19 @@ export function HomePage() {
                 fadeEdges={0.12}
                 shadow={isDark ? 0.35 : 0.14}
                 autoScroll={latestProducts.length > 1 ? 0.35 : 0}
+                pauseLabel={t('home.pauseGallery')}
+                playLabel={t('home.playGallery')}
                 aria-label={activeCategory ? activeCategory.name : t('home.latestHeading')}
+                className="relative h-[440px] sm:h-[520px] lg:h-[560px] w-full"
+                fallback={
+                  <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+                    {latestProducts.map((product, idx) => (
+                      <ProductCard key={product.id} product={product} priority={idx < 4} />
+                    ))}
+                  </div>
+                }
               />
-            </div>
+            </Suspense>
           )}
         </section>
       </div>

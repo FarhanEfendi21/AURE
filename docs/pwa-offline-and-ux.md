@@ -58,4 +58,4 @@ Dikonfigurasi di `vite.config.ts` menggunakan `vite-plugin-pwa`:
 
 ## Catatan Teknis
 
-- Cakupan i18n penuh sudah diterapkan pada seluruh storefront, auth, badge, navigasi admin, dan modal adjust foto. Namun, beberapa label/placeholder/toast internal di `AdminProductFormPage.tsx`, `AdminCategoriesPage.tsx`, `AdminSettingsPage.tsx`, `ProductImageManager.tsx`, `ErrorBoundary.tsx`, dan `error-mapper.ts` masih menggunakan teks bahasa Indonesia hardcoded.
+- Cakupan i18n (`ID` / `EN`) sudah diterapkan menyeluruh pada antarmuka storefront, auth, badge, `ErrorBoundary`, seluruh halaman & modal panel Admin, serta `ProductImageManager`. Pesan pemetaan error layanan/validasi Zod (`error-mapper.ts` & `schemas.ts`) tetap memakai bahasa Indonesia sebagai bahasa utama operasional toko.

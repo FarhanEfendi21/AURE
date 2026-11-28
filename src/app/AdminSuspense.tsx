@@ -1,7 +1,10 @@
 import { Suspense, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
+import { useLanguage } from '@/hooks/language-context';
 
 export function AdminSuspense({ children }: { children: ReactNode }) {
+  const { t } = useLanguage();
+
   return (
     <Suspense
       fallback={
@@ -14,7 +17,7 @@ export function AdminSuspense({ children }: { children: ReactNode }) {
             className="h-5 w-5 animate-spin text-[#18181B] dark:text-[#F4F4F5]"
             aria-hidden="true"
           />
-          <span>Memuat panel admin…</span>
+          <span>{t('admin.loadingPanel')}</span>
         </div>
       }
     >

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   Archive,
   ArrowUpDown,
@@ -22,11 +22,11 @@ import {
   useQuickUpdateProductStatus,
 } from '@/hooks/useStoreData';
 import {
-  AVAILABILITY_LABELS,
   formatDateJakarta,
   formatRupiah,
+  getAvailabilityLabel,
   getCoverProductImage,
-  PUBLICATION_LABELS,
+  getPublicationLabel,
 } from '@/lib/formatters';
 import { getPublicImageUrl } from '@/lib/supabase/client';
 import { AvailabilityBadge, ConditionBadge, PublicationBadge } from '@/components/ui/Badge';
@@ -55,6 +55,16 @@ interface PendingAction {
   };
 }
 
+const VALID_PUB: Array<PublicationStatus | 'all'> = ['all', 'published', 'draft', 'archived'];
+const VALID_AVAIL: Array<AvailabilityStatus | 'all'> = ['all', 'available', 'reserved', 'sold'];
+const VALID_SORT: Array<NonNullable<AdminProductFilters['sort']>> = [
+  'updated_desc',
+  'newest',
+  'price_asc',
+  'price_desc',
+  'name_asc',
+];
+
 export function AdminProductsPage() {
   const { locale, t } = useLanguage();
   useDocumentMeta({
@@ -63,17 +73,65 @@ export function AdminProductsPage() {
   });
 
   const isOnline = useOnlineStatus();
-  const [search, setSearch] = useState('');
-  const [pubFilter, setPubFilter] = useState<PublicationStatus | 'all'>('all');
-  const [availFilter, setAvailFilter] = useState<AvailabilityStatus | 'all'>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [sort, setSort] = useState<NonNullable<AdminProductFilters['sort']>>('updated_desc');
-  const [page, setPage] = useState(1);
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+
+  const urlSearch = searchParams.get('q') ?? '';
+  const rawPub = searchParams.get('pub') ?? 'all';
+  const pubFilter = (VALID_PUB.includes(rawPub as PublicationStatus | 'all')
+    ? rawPub
+    : 'all') as PublicationStatus | 'all';
+  const rawAvail = searchParams.get('status') ?? 'all';
+  const availFilter = (VALID_AVAIL.includes(rawAvail as AvailabilityStatus | 'all')
+    ? rawAvail
+    : 'all') as AvailabilityStatus | 'all';
+  const categoryFilter = searchParams.get('category') || 'all';
+  const rawSort = searchParams.get('sort') ?? 'updated_desc';
+  const sort = (VALID_SORT.includes(rawSort as NonNullable<AdminProductFilters['sort']>)
+    ? rawSort
+    : 'updated_desc') as NonNullable<AdminProductFilters['sort']>;
+  const page = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1);
+
+  const [searchInput, setSearchInput] = useState(urlSearch);
+
+  useEffect(() => {
+    setSearchInput(urlSearch);
+  }, [urlSearch]);
+
+  const updateParams = (updates: Record<string, string | null>, resetPage = true) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(updates)) {
+      if (
+        !value ||
+        value === 'all' ||
+        (key === 'sort' && value === 'updated_desc') ||
+        (key === 'page' && value === '1')
+      ) {
+        next.delete(key);
+      } else {
+        next.set(key, value);
+      }
+    }
+    if (resetPage) next.delete('page');
+    setSearchParams(next, { replace: true });
+  };
+
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === urlSearch) return;
+    const handle = window.setTimeout(() => {
+      updateParams({ q: trimmed || null });
+    }, 300);
+    return () => window.clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
+
+  const returnTo = `${location.pathname}${location.search}`;
 
   const { data: categories = [] } = useAdminCategories();
   const { data, isLoading, isError, error, refetch } = useAdminProducts({
-    search: search.trim() || undefined,
+    search: urlSearch || undefined,
     publicationStatus: pubFilter,
     availabilityStatus: availFilter,
     categoryId: categoryFilter,
@@ -89,11 +147,12 @@ export function AdminProductsPage() {
     nextStatus: AvailabilityStatus,
   ) => {
     if (product.availability_status === nextStatus) return;
+    const statusLabel = getAvailabilityLabel(nextStatus, locale);
     setPendingAction({
       product,
-      title: `Ubah status ke ${AVAILABILITY_LABELS[nextStatus]}?`,
-      description: `Produk “${product.name}” akan diubah status ketersediaannya menjadi ${AVAILABILITY_LABELS[nextStatus]} dan segera diperbarui di storefront.`,
-      confirmLabel: `Tandai ${AVAILABILITY_LABELS[nextStatus]}`,
+      title: t('admin.confirmAvailTitle', { status: statusLabel }),
+      description: t('admin.confirmAvailDesc', { name: product.name, status: statusLabel }),
+      confirmLabel: t('admin.confirmAvailCta', { status: statusLabel }),
       variant: nextStatus === 'sold' ? 'danger' : 'primary',
       updates: { availability_status: nextStatus },
     });
@@ -104,17 +163,19 @@ export function AdminProductsPage() {
     nextStatus: PublicationStatus,
   ) => {
     if (product.publication_status === nextStatus) return;
+    const pubLabel = getPublicationLabel(nextStatus, locale);
     setPendingAction({
       product,
       title:
         nextStatus === 'archived'
-          ? 'Arsipkan produk ini?'
-          : `Ubah publikasi ke ${PUBLICATION_LABELS[nextStatus]}?`,
+          ? t('admin.confirmArchiveTitle')
+          : t('admin.confirmPubTitle', { status: pubLabel }),
       description:
         nextStatus === 'archived'
-          ? `Produk “${product.name}” akan disembunyikan dari katalog publik, namun tetap tersimpan di dashboard admin.`
-          : `Status publikasi produk “${product.name}” akan diubah menjadi ${PUBLICATION_LABELS[nextStatus]}.`,
-      confirmLabel: nextStatus === 'archived' ? 'Arsipkan Produk' : 'Simpan Perubahan',
+          ? t('admin.confirmArchiveDesc', { name: product.name })
+          : t('admin.confirmPubDesc', { name: product.name, status: pubLabel }),
+      confirmLabel:
+        nextStatus === 'archived' ? t('admin.confirmArchiveCta') : t('adminForm.saveChanges'),
       variant: nextStatus === 'archived' ? 'danger' : 'primary',
       updates: { publication_status: nextStatus },
     });
@@ -172,20 +233,20 @@ export function AdminProductsPage() {
     { value: 'all', label: t('catalog.allCategories') },
     ...categories.map((cat) => ({
       value: cat.id,
-      label: `${cat.name}${!cat.is_active ? (locale === 'en' ? ' (Inactive)' : ' (Nonaktif)') : ''}`,
+      label: `${cat.name}${!cat.is_active ? t('admin.inactiveSuffix') : ''}`,
     })),
   ];
 
   const sortOptions: FilterDropdownOption[] = [
-    { value: 'updated_desc', label: locale === 'en' ? 'Recently updated' : 'Terakhir diubah' },
+    { value: 'updated_desc', label: t('admin.sortUpdatedDesc') },
     { value: 'newest', label: t('catalog.sortNewest') },
     { value: 'price_asc', label: t('catalog.sortPriceAsc') },
     { value: 'price_desc', label: t('catalog.sortPriceDesc') },
-    { value: 'name_asc', label: locale === 'en' ? 'Name A–Z' : 'Nama A–Z' },
+    { value: 'name_asc', label: t('admin.sortNameAsc') },
   ];
 
   const hasActiveFilters = Boolean(
-    search.trim() ||
+    urlSearch ||
       pubFilter !== 'all' ||
       availFilter !== 'all' ||
       categoryFilter !== 'all' ||
@@ -193,12 +254,8 @@ export function AdminProductsPage() {
   );
 
   const resetFilters = () => {
-    setSearch('');
-    setPubFilter('all');
-    setAvailFilter('all');
-    setCategoryFilter('all');
-    setSort('updated_desc');
-    setPage(1);
+    setSearchInput('');
+    setSearchParams({}, { replace: true });
   };
 
   return (
@@ -215,6 +272,7 @@ export function AdminProductsPage() {
 
         <Link
           to="/admin/products/new"
+          state={{ returnTo }}
           className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[#18181B] px-4 text-sm font-medium text-white hover:bg-[#27272A] dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white transition-colors"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -237,24 +295,20 @@ export function AdminProductsPage() {
             />
             <input
               id="admin-product-search"
+              name="q"
               type="search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={
-                locale === 'en' ? 'Search name, slug, or brand…' : 'Cari nama, slug, atau merek…'
-              }
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t('admin.searchProductsPlaceholder')}
               autoComplete="off"
               className="h-10 w-full rounded-[10px] border border-[#EAE8E3] bg-white pl-10 pr-9 text-sm text-[#18181B] placeholder:text-[#9C9A94] shadow-[0_1px_2px_rgba(24,24,27,0.03)] hover:border-[#D4D1C9] focus:border-[#18181B] focus-visible:outline-none dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5] dark:placeholder:text-[#71717A] dark:shadow-none dark:hover:border-white/20 dark:focus:border-white/30 transition-colors"
             />
-            {search && (
+            {searchInput && (
               <button
                 type="button"
                 onClick={() => {
-                  setSearch('');
-                  setPage(1);
+                  setSearchInput('');
+                  updateParams({ q: null });
                 }}
                 aria-label={t('catalog.clearSearch')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-[6px] p-1 text-[#71717A] hover:bg-[#F5F3EF] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:bg-white/[0.08] dark:hover:text-[#F4F4F5] cursor-pointer"
@@ -270,10 +324,7 @@ export function AdminProductsPage() {
               value={categoryFilter}
               options={categoryOptions}
               active={categoryFilter !== 'all'}
-              onChange={(val) => {
-                setCategoryFilter(val);
-                setPage(1);
-              }}
+              onChange={(val) => updateParams({ category: val })}
               className="min-w-[140px] flex-1 sm:flex-initial"
             />
 
@@ -282,24 +333,18 @@ export function AdminProductsPage() {
               value={availFilter}
               options={availOptions}
               active={availFilter !== 'all'}
-              onChange={(val) => {
-                setAvailFilter(val as AvailabilityStatus | 'all');
-                setPage(1);
-              }}
+              onChange={(val) => updateParams({ status: val })}
               className="min-w-[136px] flex-1 sm:flex-initial"
             />
 
             <FilterDropdown
-              ariaLabel={locale === 'en' ? 'Sort products' : 'Urutkan produk'}
+              ariaLabel={t('admin.sortLabel')}
               value={sort}
               options={sortOptions}
               active={sort !== 'updated_desc'}
               icon={<ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.6} />}
               align="right"
-              onChange={(val) => {
-                setSort(val as NonNullable<AdminProductFilters['sort']>);
-                setPage(1);
-              }}
+              onChange={(val) => updateParams({ sort: val })}
               className="min-w-[162px] flex-1 sm:flex-initial"
             />
           </div>
@@ -309,7 +354,7 @@ export function AdminProductsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
-            aria-label={locale === 'en' ? 'Publication status' : 'Status publikasi'}
+            aria-label={t('admin.pubStatusLabel')}
             className="flex flex-wrap items-center gap-1.5"
           >
             {pubTabs.map((tab) => {
@@ -320,10 +365,7 @@ export function AdminProductsPage() {
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => {
-                    setPubFilter(tab.value);
-                    setPage(1);
-                  }}
+                  onClick={() => updateParams({ pub: tab.value })}
                   className={`inline-flex h-8.5 items-center rounded-[8px] px-3.5 text-xs sm:text-[13px] font-medium transition-[background-color,color,border-color,box-shadow] duration-150 cursor-pointer ${
                     isActive
                       ? 'border border-[#E7E5E0] bg-white text-[#18181B] shadow-[0_1px_3px_rgba(24,24,27,0.05)] dark:border-white/[0.12] dark:bg-[#1E1E25] dark:text-[#F4F4F5] dark:shadow-none'
@@ -366,18 +408,19 @@ export function AdminProductsPage() {
       ) : isError ? (
         <EmptyState
           icon={<Package className="h-5 w-5" aria-hidden="true" />}
-          title="Gagal memuat daftar produk"
-          description={error instanceof Error ? error.message : 'Terjadi kesalahan saat mengambil data.'}
-          action={<Button onClick={() => void refetch()}>Coba Lagi</Button>}
+          title={t('catalog.loadErrorTitle')}
+          description={error instanceof Error ? error.message : t('catalog.loadErrorDesc')}
+          action={<Button onClick={() => void refetch()}>{t('common.retry')}</Button>}
         />
       ) : !data || data.items.length === 0 ? (
         <EmptyState
           icon={<Package className="h-5 w-5" aria-hidden="true" />}
-          title="Tidak ada produk yang cocok"
-          description="Coba ubah kata kunci atau filter, atau tambahkan produk baru."
+          title={t('admin.noMatchTitle')}
+          description={t('admin.noMatchDesc')}
           action={
             <Link
               to="/admin/products/new"
+              state={{ returnTo }}
               className="inline-flex h-10 items-center justify-center rounded-[10px] bg-[#18181B] px-4 text-sm font-medium text-white hover:bg-[#27272A] dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white transition-colors"
             >
               {t('admin.addProduct')}
@@ -391,11 +434,11 @@ export function AdminProductsPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#EAE8E3] bg-[#FAF9F7] text-xs font-medium text-[#6B6B73] dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#A1A1AA]">
                 <tr>
-                  <th className="px-4 py-3">Produk</th>
-                  <th className="px-4 py-3">Harga</th>
-                  <th className="px-4 py-3">Publikasi</th>
-                  <th className="px-4 py-3">Ketersediaan</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
+                  <th className="px-4 py-3">{t('admin.colProduct')}</th>
+                  <th className="px-4 py-3">{t('admin.colPrice')}</th>
+                  <th className="px-4 py-3">{t('admin.colPublication')}</th>
+                  <th className="px-4 py-3">{t('admin.colAvailability')}</th>
+                  <th className="px-4 py-3 text-right">{t('admin.colActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EAE8E3] dark:divide-white/[0.06]">
@@ -429,12 +472,13 @@ export function AdminProductsPage() {
                           <div className="min-w-0">
                             <Link
                               to={`/admin/products/${product.id}/edit`}
+                              state={{ returnTo }}
                               className="block max-w-[260px] truncate font-medium text-[#18181B] hover:underline dark:text-[#F4F4F5]"
                             >
                               {product.name}
                             </Link>
                             <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#6B6B73] dark:text-[#A1A1AA]">
-                              <span>{product.category?.name ?? 'Tanpa kategori'}</span>
+                              <span>{product.category?.name ?? t('admin.noCategory')}</span>
                               <span>·</span>
                               <ConditionBadge condition={product.condition} className="py-0 text-[11px]" />
                             </div>
@@ -509,6 +553,7 @@ export function AdminProductsPage() {
 
                           <Link
                             to={`/admin/products/${product.id}/edit`}
+                            state={{ returnTo }}
                             aria-label={`Edit ${product.name}`}
                             className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#EAE8E3] bg-white px-2.5 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:bg-[#18181D] dark:text-[#F4F4F5] dark:hover:bg-[#222229]"
                           >
@@ -521,8 +566,8 @@ export function AdminProductsPage() {
                               type="button"
                               disabled={!isOnline || quickUpdate.isPending}
                               onClick={() => requestPublicationChange(product, 'archived')}
-                              aria-label={`Arsipkan ${product.name}`}
-                              title="Arsipkan produk"
+                              aria-label={`${t('admin.archive')} ${product.name}`}
+                              title={t('admin.archive')}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#EAE8E3] text-[#71717A] hover:border-red-200 hover:bg-red-50 hover:text-red-700 dark:border-white/[0.1] dark:text-[#A1A1AA] dark:hover:border-red-900/60 dark:hover:bg-red-950/40 dark:hover:text-red-400 cursor-pointer disabled:opacity-50"
                             >
                               <Archive className="h-4 w-4" aria-hidden="true" />
@@ -534,7 +579,7 @@ export function AdminProductsPage() {
                               onClick={() => requestPublicationChange(product, 'published')}
                               className="inline-flex h-8 items-center rounded-[8px] border border-[#EAE8E3] bg-white px-2.5 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:bg-[#18181D] dark:text-[#F4F4F5] dark:hover:bg-[#222229] cursor-pointer disabled:opacity-50"
                             >
-                              Pulihkan
+                              {t('admin.restore')}
                             </button>
                           )}
                         </div>
@@ -577,6 +622,7 @@ export function AdminProductsPage() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <Link
                         to={`/admin/products/${product.id}/edit`}
+                        state={{ returnTo }}
                         className="block truncate text-sm font-medium text-[#18181B] dark:text-[#F4F4F5]"
                       >
                         {product.name}
@@ -609,6 +655,7 @@ export function AdminProductsPage() {
                     <div className="flex items-center gap-2">
                       <Link
                         to={`/admin/products/${product.id}/edit`}
+                        state={{ returnTo }}
                         className="inline-flex h-9 items-center rounded-[8px] border border-[#EAE8E3] bg-white px-3 text-xs font-medium text-[#18181B] dark:border-white/[0.1] dark:bg-[#18181D] dark:text-[#F4F4F5]"
                       >
                         {t('common.edit')}
@@ -620,7 +667,7 @@ export function AdminProductsPage() {
                           onClick={() => requestPublicationChange(product, 'archived')}
                           className="inline-flex h-9 items-center rounded-[8px] border border-[#EAE8E3] px-3 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-white/[0.1] dark:text-red-400 dark:hover:bg-red-950/35 cursor-pointer"
                         >
-                          Arsipkan
+                          {t('admin.archive')}
                         </button>
                       )}
                     </div>
@@ -634,7 +681,10 @@ export function AdminProductsPage() {
             page={data.page}
             totalPages={data.totalPages}
             totalItems={data.total}
-            onPageChange={setPage}
+            onPageChange={(nextPage) => {
+              updateParams({ page: String(nextPage) }, false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         </>
       )}

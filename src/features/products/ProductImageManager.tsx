@@ -27,6 +27,7 @@ import {
   ProductImageAdjustModal,
   type ProductCardPreviewMeta,
 } from '@/features/products/ProductImageAdjustModal';
+import { useLanguage } from '@/hooks/language-context';
 import { ConfirmDialog } from '@/components/ui/Dialog';
 import { Button } from '@/components/ui/Button';
 import type { ProductImage } from '@/types/database';
@@ -42,10 +43,12 @@ export interface QueuedImageItem {
 interface ProductImageManagerProps {
   /** Existing product ID when editing; null when creating a new product */
   productId: string | null;
-  /** Product name used to prefill sensible default alt_text */
-  productName: string;
-  /** Live form metadata for storefront card previews inside the Adjust modal */
+  /** Product name fallback when getPreviewMeta is not supplied */
+  productName?: string;
+  /** Static preview metadata fallback */
   previewMeta?: ProductCardPreviewMeta;
+  /** On-demand getter so parent forms never re-render on every keystroke */
+  getPreviewMeta?: () => ProductCardPreviewMeta;
   /** Persisted images from DB (edit mode) */
   existingImages: ProductImage[];
   /** Callback to refetch product after mutations in edit mode */
@@ -57,24 +60,36 @@ interface ProductImageManagerProps {
 }
 
 type AdjustTarget =
-  | { kind: 'persisted'; image: ProductImage; src: string }
-  | { kind: 'queued'; item: QueuedImageItem };
+  | { kind: 'persisted'; image: ProductImage; src: string; meta: ProductCardPreviewMeta }
+  | { kind: 'queued'; item: QueuedImageItem; meta: ProductCardPreviewMeta };
 
 export function ProductImageManager({
   productId,
-  productName,
+  productName = '',
   previewMeta,
+  getPreviewMeta,
   existingImages,
   onExistingImagesChange,
   queuedImages,
   onQueuedImagesChange,
   disabled = false,
 }: ProductImageManagerProps) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductImage | null>(null);
   const [adjustTarget, setAdjustTarget] = useState<AdjustTarget | null>(null);
+
+  const resolveCurrentMeta = (): ProductCardPreviewMeta =>
+    getPreviewMeta?.() ??
+    previewMeta ?? {
+      name: productName,
+      price: 0,
+      condition: 'good',
+      availabilityStatus: 'available',
+      isFeatured: false,
+    };
 
   const sortedExisting = getSortedProductImages(existingImages);
   const totalCount = sortedExisting.length + queuedImages.length;
@@ -113,6 +128,8 @@ export function ProductImageManager({
     if (inputRef.current) inputRef.current.value = '';
     if (accepted.length === 0) return;
 
+    const currentName = resolveCurrentMeta().name.trim();
+
     // Create mode: queue files locally with previews until product is saved
     if (!productId) {
       const hasCoverAlready = queuedImages.some((i) => i.isCover);
@@ -120,7 +137,7 @@ export function ProductImageManager({
         localId: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`,
         file,
         previewUrl: URL.createObjectURL(file),
-        altText: productName ? `Foto ${productName}` : '',
+        altText: currentName ? `Foto ${currentName}` : '',
         isCover: !hasCoverAlready && idx === 0,
       }));
       onQueuedImagesChange([...queuedImages, ...nextItems]);
@@ -138,7 +155,7 @@ export function ProductImageManager({
         await uploadProductImage({
           productId,
           file,
-          altText: productName ? `Foto ${productName}` : undefined,
+          altText: currentName ? `Foto ${currentName}` : undefined,
           sortOrder: sortedExisting.length + i,
           isCover: !hasCover && i === 0,
         });
@@ -273,24 +290,16 @@ export function ProductImageManager({
     }
   };
 
-  const resolvedPreviewMeta: ProductCardPreviewMeta = previewMeta ?? {
-    name: productName,
-    price: 0,
-    condition: 'good',
-    availabilityStatus: 'available',
-    isFeatured: false,
-  };
+  const resolvedPreviewMeta: ProductCardPreviewMeta = adjustTarget?.meta ?? resolveCurrentMeta();
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-medium text-[#18181B] dark:text-[#F4F4F5]">
-            Foto Produk ({totalCount}/{MAX_IMAGES_PER_PRODUCT})
+          <h2 className="text-sm font-medium text-[#18181B] dark:text-[#F4F4F5] tabular-nums">
+            {t('imgMgr.heading', { count: totalCount, max: MAX_IMAGES_PER_PRODUCT })}
           </h2>
-          <p className="text-xs text-[#6B6B73] dark:text-[#A1A1AA]">
-            Format JPEG, PNG, atau WebP (maks. 5 MB per foto). Foto dioptimalkan otomatis sebelum unggah.
-          </p>
+          <p className="text-xs text-[#6B6B73] dark:text-[#A1A1AA]">{t('imgMgr.hint')}</p>
         </div>
 
         <div>
@@ -309,12 +318,12 @@ export function ProductImageManager({
             size="sm"
             disabled={disabled || uploading || remainingSlots === 0}
             isLoading={uploading}
-            loadingLabel="Mengunggah…"
+            loadingLabel={t('imgMgr.uploading')}
             onClick={() => inputRef.current?.click()}
           >
             <span className="inline-flex items-center gap-1.5">
               <Upload className="h-4 w-4" aria-hidden="true" />
-              Pilih Foto
+              {t('imgMgr.choosePhotos')}
             </span>
           </Button>
         </div>
@@ -329,10 +338,10 @@ export function ProductImageManager({
         >
           <ImagePlus className="h-7 w-7 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
           <span className="text-sm font-medium text-[#18181B] dark:text-[#F4F4F5]">
-            Klik untuk memilih foto produk
+            {t('imgMgr.emptyCta')}
           </span>
           <span className="text-xs text-[#6B6B73] dark:text-[#A1A1AA]">
-            Tampilkan tampak depan, detail bahan, label ukuran, dan cacat minor jika ada.
+            {t('imgMgr.emptyHint')}
           </span>
         </button>
       ) : (
@@ -356,7 +365,7 @@ export function ProductImageManager({
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#6B6B73] dark:text-[#A1A1AA] tabular-nums">
-                      Urutan #{idx + 1}
+                      {t('imgMgr.orderLabel', { index: idx + 1 })}
                     </span>
                     {img.is_cover && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#18181B] px-2 py-0.5 text-[11px] font-medium text-white dark:bg-[#F4F4F5] dark:text-[#0B0B0D]">
@@ -377,7 +386,12 @@ export function ProductImageManager({
                       type="button"
                       disabled={disabled || isBusy}
                       onClick={() =>
-                        setAdjustTarget({ kind: 'persisted', image: img, src: url })
+                        setAdjustTarget({
+                          kind: 'persisted',
+                          image: img,
+                          src: url,
+                          meta: resolveCurrentMeta(),
+                        })
                       }
                       className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAE8E3] px-2 py-1 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:text-[#F4F4F5] dark:hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
                     >
@@ -391,7 +405,7 @@ export function ProductImageManager({
                         onClick={() => void handleSetPersistedCover(img)}
                         className="rounded-[6px] border border-[#EAE8E3] px-2 py-1 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:text-[#F4F4F5] dark:hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
                       >
-                        Jadikan Cover
+                        {t('imgMgr.setCover')}
                       </button>
                     )}
                     <button
@@ -457,7 +471,7 @@ export function ProductImageManager({
                   type="text"
                   value={item.altText}
                   onChange={(e) => updateQueuedAlt(item.localId, e.target.value)}
-                  placeholder="Deskripsi singkat foto (alt text)…"
+                  placeholder={t('imgMgr.altPlaceholder')}
                   aria-label={`Deskripsi foto ${idx + 1}`}
                   className="h-8 w-full rounded-[6px] border border-[#EAE8E3] bg-white px-2 text-xs text-[#18181B] placeholder:text-[#9C9A94] dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5] dark:placeholder:text-[#71717A]"
                 />
@@ -466,7 +480,9 @@ export function ProductImageManager({
                   <button
                     type="button"
                     disabled={disabled}
-                    onClick={() => setAdjustTarget({ kind: 'queued', item })}
+                    onClick={() =>
+                      setAdjustTarget({ kind: 'queued', item, meta: resolveCurrentMeta() })
+                    }
                     className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAE8E3] px-2 py-1 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:text-[#F4F4F5] dark:hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
                   >
                     <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
@@ -479,7 +495,7 @@ export function ProductImageManager({
                       onClick={() => setQueuedCover(item.localId)}
                       className="rounded-[6px] border border-[#EAE8E3] px-2 py-1 text-xs font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:text-[#F4F4F5] dark:hover:bg-white/[0.06] cursor-pointer"
                     >
-                      Jadikan Cover
+                      {t('imgMgr.setCover')}
                     </button>
                   )}
                   <button
@@ -529,7 +545,7 @@ export function ProductImageManager({
           adjustTarget
             ? adjustTarget.kind === 'queued'
               ? adjustTarget.item.file.name
-              : productName || 'product-photo'
+              : resolvedPreviewMeta.name || 'product-photo'
             : 'product-photo'
         }
         previewMeta={resolvedPreviewMeta}
@@ -541,9 +557,9 @@ export function ProductImageManager({
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDeletePersisted}
-        title="Hapus foto produk?"
-        description="Foto akan dihapus dari galeri produk dan penyimpanan. Tindakan ini tidak dapat dibatalkan."
-        confirmLabel="Hapus Foto"
+        title={t('imgMgr.deleteTitle')}
+        description={t('imgMgr.deleteDesc')}
+        confirmLabel={t('imgMgr.deleteConfirm')}
         variant="danger"
         isLoading={Boolean(busyId)}
       />
