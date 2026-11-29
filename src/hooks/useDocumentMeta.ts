@@ -4,6 +4,7 @@ interface DocumentMetaOptions {
   title: string;
   description?: string;
   canonicalPath?: string;
+  imageUrl?: string;
 }
 
 function setMetaTag(attr: 'name' | 'property', key: string, content: string): void {
@@ -16,7 +17,12 @@ function setMetaTag(attr: 'name' | 'property', key: string, content: string): vo
   tag.setAttribute('content', content);
 }
 
-export function useDocumentMeta({ title, description, canonicalPath }: DocumentMetaOptions): void {
+export function useDocumentMeta({
+  title,
+  description,
+  canonicalPath,
+  imageUrl,
+}: DocumentMetaOptions): void {
   useEffect(() => {
     document.title = title;
 
@@ -26,15 +32,23 @@ export function useDocumentMeta({ title, description, canonicalPath }: DocumentM
     }
     setMetaTag('property', 'og:title', title);
 
-    if (canonicalPath && typeof window !== 'undefined') {
-      const href = `${window.location.origin}${canonicalPath}`;
-      let link = document.querySelector('link[rel="canonical"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.setAttribute('rel', 'canonical');
-        document.head.appendChild(link);
+    if (typeof window !== 'undefined') {
+      const origin = window.location.origin;
+      const resolvedImage = imageUrl || `${origin}/icons/icon-512.png`;
+      setMetaTag('property', 'og:image', resolvedImage);
+      setMetaTag('name', 'twitter:image', resolvedImage);
+
+      if (canonicalPath) {
+        const href = `${origin}${canonicalPath}`;
+        setMetaTag('property', 'og:url', href);
+        let link = document.querySelector('link[rel="canonical"]');
+        if (!link) {
+          link = document.createElement('link');
+          link.setAttribute('rel', 'canonical');
+          document.head.appendChild(link);
+        }
+        link.setAttribute('href', href);
       }
-      link.setAttribute('href', href);
     }
-  }, [title, description, canonicalPath]);
+  }, [title, description, canonicalPath, imageUrl]);
 }

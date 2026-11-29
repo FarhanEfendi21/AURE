@@ -25,7 +25,9 @@ import {
   getCanonicalOrigin,
   getConditionDescription,
   getConditionLabel,
+  getCoverProductImage,
 } from '@/lib/formatters';
+import { getPublicImageUrl } from '@/lib/supabase/client';
 import { ProductGallery } from '@/components/products/ProductGallery';
 import { AvailabilityBadge, ConditionBadge } from '@/components/ui/Badge';
 import { ProductDetailSkeleton } from '@/components/ui/Skeleton';
@@ -43,6 +45,8 @@ export function ProductDetailPage() {
   const store = settings ?? DEFAULT_STORE_SETTINGS;
 
   const { data: product, isLoading, isError, error, refetch } = usePublicProductBySlug(slug);
+  const coverImage = product ? getCoverProductImage(product.product_images) : null;
+  const coverImageUrl = coverImage ? getPublicImageUrl(coverImage.storage_path) : undefined;
 
   useDocumentMeta({
     title: product
@@ -52,6 +56,7 @@ export function ProductDetailPage() {
       ? `${product.name} · ${getConditionLabel(product.condition, locale)} · ${formatRupiah(product.price)}. ${product.description.slice(0, 140)}`
       : store.short_description,
     canonicalPath: `/products/${slug}`,
+    imageUrl: coverImageUrl || undefined,
   });
 
   if (isLoading) {

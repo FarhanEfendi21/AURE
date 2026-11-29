@@ -22,6 +22,10 @@ Dikelola di `src/lib/formatters.ts` dan dipakai ulang oleh validator Zod (`store
 
 ## Template Pesan Otomatis (`src/lib/formatters.ts`)
 
+### Preview Tautan Produk di Chat (`api/og-product.ts` & `vercel.json`)
+
+Saat pengguna membagikan tautan `/products/:slug` lewat WhatsApp atau tombol *Bagikan*, `vercel.json` mendeteksi header `User-Agent` bot crawler (`WhatsApp`, `TelegramBot`, `facebookexternalhit`, `Twitterbot`, dll.) lalu meneruskannya ke Vercel Function `/api/og-product` (lalu lintas manusia tetap dilayani langsung oleh SPA React). Function mengambil detail produk `published` dan foto cover dari Supabase REST API, lalu mengembalikan meta `og:title`, `og:description`, `og:image`, dan `twitter:card` yang di-cache CDN (`s-maxage=300`) sehingga thumbnail foto produk dan harga tampil otomatis di bubble chat WhatsApp.
+
 ### 1. Pesan Produk (`buildWhatsAppProductUrl`)
 
 Menghasilkan pesan bilingual (`id` / `en`) yang menyertakan nama produk, harga Rupiah (`formatRupiah`), dan URL kanonis produk (`getCanonicalOrigin() + /products/:slug`), menyesuaikan `availability_status`:

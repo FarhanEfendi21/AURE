@@ -58,7 +58,7 @@ Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/Publi
 - **Galeri Foto (`ProductGallery.tsx`):** Mengurutkan foto dengan cover selalu di indeks pertama (`is_cover` → `sort_order` → `created_at`), mendukung swipe sentuh horizontal, navigasi keyboard (`ArrowLeft`/`ArrowRight`), tombol prev/next, indikator `x / n`, thumbnail grid, serta modal Lightbox dengan fitur zoom `2x` + pan untuk memeriksa detail kondisi barang.
 - **Informasi Produk:** Breadcrumb, `AvailabilityBadge`, `ConditionBadge`, kotak penjelasan skala kondisi, pemberitahuan khusus untuk status `reserved` (daftar tunggu) dan `sold` (tanya barang serupa), deskripsi, pengukuran (`measurements`), dan tabel spesifikasi.
 - **Berbagi Tautan:** Memakai `navigator.share` bila tersedia (mengabaikan `AbortError`), dengan fallback `navigator.clipboard.writeText` + toast konfirmasi.
-- **SEO & Metadata:** Setiap halaman memanggil `useDocumentMeta` untuk memperbarui `<title>`, `description`, `og:title`, `og:description`, dan `<link rel="canonical">`.
+- **SEO & Metadata:** Setiap halaman memanggil `useDocumentMeta` untuk memperbarui `<title>`, `description`, `og:title`, `og:description`, `og:image`, `og:url`, `twitter:image`, dan `<link rel="canonical">`. Untuk crawler media sosial/chat (`WhatsApp`, `Telegram`, `Facebook`, dll.) yang tidak menjalankan JavaScript, `vercel.json` mengalihkan permintaan `/products/:slug` ke Vercel Function `/api/og-product` (`api/og-product.ts`) guna mengembalikan HTML OpenGraph dinamis lengkap dengan foto cover dan harga produk.
 
 ### 5. Kartu Produk (`src/components/products/ProductCard.tsx`)
 
