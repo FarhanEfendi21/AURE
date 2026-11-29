@@ -1,18 +1,14 @@
 const MAX_DIMENSION = 1600;
 const OUTPUT_QUALITY = 0.85;
+const COMPACT_FALLBACK_QUALITY = 0.72;
 
 /**
- * Resizes and compresses JPEG/PNG/WebP image client-side before uploading to Supabase Storage
- * to keep LCP fast and storage lean (PRD 11.2 & NFR-PERF-01).
- * Safely falls back to the original File if browser Canvas APIs aren't available.
+ * Resizes, compresses, and strips EXIF/GPS metadata from JPEG/PNG/WebP images client-side
+ * by re-encoding through an HTMLCanvasElement before uploading to public Supabase Storage.
+ * Safely falls back to the original File only when browser Canvas APIs aren't available (e.g. SSR/tests).
  */
 export async function optimizeProductImage(file: File): Promise<File> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return file;
-  }
-
-  // Small already-WebP images don't need re-encoding
-  if (file.type === 'image/webp' && file.size <= 350 * 1024) {
     return file;
   }
 
@@ -34,17 +30,28 @@ export async function optimizeProductImage(file: File): Promise<File> {
 
     ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
 
-    const targetMime = file.type === 'image/png' ? 'image/webp' : 'image/webp';
-    const blob = await new Promise<Blob | null>((resolve) =>
+    const targetMime = 'image/webp';
+    let blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, targetMime, OUTPUT_QUALITY),
     );
 
-    if (!blob || blob.size >= file.size) {
+    // If initial WebP output grew larger than a heavily compressed input, re-encode once more
+    // at compact quality rather than returning the raw file (which may retain camera EXIF/GPS tags).
+    if (blob && blob.size > file.size) {
+      const smallerBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, targetMime, COMPACT_FALLBACK_QUALITY),
+      );
+      if (smallerBlob && smallerBlob.size < blob.size) {
+        blob = smallerBlob;
+      }
+    }
+
+    if (!blob) {
       return file;
     }
 
-    const baseName = file.name.replace(/\.[^.]+$/, '');
-    return new File([blob], `${baseName}.webp`, { type: 'image/webp' });
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'product-photo';
+    return new File([blob], `${baseName}.webp`, { type: targetMime });
   } catch {
     return file;
   }

@@ -50,9 +50,17 @@ const PRODUCT_SELECT_INNER_CATEGORY = `
   )
 `;
 
-function sanitizeSearchTerm(raw?: string): string {
+const MAX_SEARCH_TERM_LENGTH = 80;
+
+export function sanitizeSearchTerm(raw?: string): string {
   if (!raw) return '';
-  return raw.trim().replace(/[,%()]/g, ' ').replace(/\s+/g, ' ');
+  return raw
+    .trim()
+    .replace(/[,%()._*\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_SEARCH_TERM_LENGTH)
+    .trim();
 }
 
 function normalizeOptionalString(val?: string): string | null {

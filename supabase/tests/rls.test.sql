@@ -5,7 +5,7 @@
 
 BEGIN;
 
-SELECT plan(12);
+SELECT plan(24);
 
 -- Setup test users inside auth.users
 INSERT INTO auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -31,7 +31,12 @@ VALUES
 INSERT INTO public.product_images (product_id, storage_path, sort_order, is_cover)
 VALUES
   ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'products/cccccccc-cccc-cccc-cccc-cccccccccccc/cover.webp', 0, true),
-  ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'products/dddddddd-dddd-dddd-dddd-dddddddddddd/secret.webp', 0, true);
+  ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'products/dddddddd-dddd-dddd-dddddddddddd/secret.webp', 0, true);
+
+INSERT INTO public.store_settings (store_name, short_description, whatsapp_number)
+VALUES ('AURE Test', 'Curated Goods', '6281122334455')
+ON CONFLICT (singleton_key) DO UPDATE
+SET whatsapp_number = EXCLUDED.whatsapp_number;
 
 -- ============================================================================
 -- 1. ANON ROLE TESTS
@@ -72,6 +77,26 @@ SELECT throws_ok(
   'Anon cannot read private.admin_users'
 );
 
+SELECT is(
+  (SELECT store_name FROM public.store_settings LIMIT 1),
+  'AURE Test',
+  'Anon can read non-sensitive public store_settings columns'
+);
+
+SELECT throws_ok(
+  $$SELECT whatsapp_number FROM public.store_settings$$,
+  '42501',
+  NULL,
+  'Anon cannot read whatsapp_number column from store_settings'
+);
+
+SELECT throws_ok(
+  $$SELECT * FROM private.audit_logs$$,
+  '42501',
+  NULL,
+  'Anon cannot read private.audit_logs'
+);
+
 -- ============================================================================
 -- 2. AUTHENTICATED NON-ADMIN ROLE TESTS
 -- ============================================================================
@@ -102,6 +127,19 @@ SELECT throws_ok(
   'Non-admin authenticated user cannot call get_admin_dashboard_stats()'
 );
 
+SELECT is(
+  (SELECT whatsapp_number FROM public.store_settings LIMIT 1),
+  '6281122334455',
+  'Authenticated member can read whatsapp_number from store_settings'
+);
+
+SELECT throws_ok(
+  $$SELECT * FROM private.audit_logs$$,
+  '42501',
+  NULL,
+  'Non-admin authenticated user cannot read private.audit_logs'
+);
+
 -- ============================================================================
 -- 3. ADMIN ROLE TESTS
 -- ============================================================================
@@ -121,6 +159,94 @@ SELECT lives_ok(
   $$INSERT INTO public.products (category_id, name, slug, description, price, condition, publication_status)
     VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Admin Created', 'admin-created-test', 'Valid', 175000, 'like_new', 'draft')$$,
   'Admin can INSERT products'
+);
+
+SELECT lives_ok(
+  $$UPDATE public.store_settings SET whatsapp_number = '6289988776655'$$,
+  'Admin can UPDATE store_settings whatsapp_number'
+);
+
+RESET ROLE;
+
+SELECT is(
+  (
+    SELECT COUNT(*)::int
+    FROM private.audit_logs
+    WHERE table_name = 'store_settings'
+      AND action = 'UPDATE'
+      AND actor_id = '11111111-1111-1111-1111-111111111111'
+      AND 'whatsapp_number' = ANY(changed_fields)
+  ),
+  1,
+  'Audit trigger records actor_id and whatsapp_number change in private.audit_logs'
+);
+
+-- ============================================================================
+-- 4. ADMIN MFA (AAL2) ENFORCEMENT TESTS (Security Package 3)
+-- ============================================================================
+INSERT INTO auth.mfa_factors (
+  id,
+  user_id,
+  friendly_name,
+  factor_type,
+  status,
+  created_at,
+  updated_at,
+  secret
+)
+VALUES (
+  'ffffffff-ffff-ffff-ffff-ffffffffffff',
+  '11111111-1111-1111-1111-111111111111',
+  'AURE Admin TOTP',
+  'totp',
+  'verified',
+  now(),
+  now(),
+  'JBSWY3DPEHPK3PXP'
+);
+
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal1"}',
+  true
+);
+
+SELECT is(
+  public.is_admin(),
+  false,
+  'Admin with verified MFA factor is denied is_admin() when session is only aal1'
+);
+
+SELECT is(
+  public.admin_requires_mfa(),
+  true,
+  'admin_requires_mfa() flags enrolled admin session at aal1'
+);
+
+SELECT throws_ok(
+  $$INSERT INTO public.categories (name, slug, is_active) VALUES ('Bypass MFA', 'bypass-mfa', true)$$,
+  '42501',
+  NULL,
+  'Admin with verified MFA factor cannot write data using stolen password-only (aal1) session'
+);
+
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal2"}',
+  true
+);
+
+SELECT is(
+  public.is_admin(),
+  true,
+  'Admin with verified MFA factor regains is_admin() = true once upgraded to aal2'
+);
+
+SELECT is(
+  public.admin_requires_mfa(),
+  false,
+  'admin_requires_mfa() returns false once session is upgraded to aal2'
 );
 
 SELECT * FROM finish();

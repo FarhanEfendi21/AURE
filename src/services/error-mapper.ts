@@ -48,7 +48,20 @@ export function mapSupabaseError(error: unknown, fallback = 'Terjadi kendala. Co
   }
 
   if (msg.includes('user already registered') || msg.includes('already been registered')) {
-    return 'Email ini sudah terdaftar. Silakan masuk atau gunakan reset kata sandi.';
+    return 'Pendaftaran belum dapat diproses. Jika Anda sudah memiliki akun, silakan masuk atau gunakan fitur lupa kata sandi.';
+  }
+
+  if (msg.includes('captcha')) {
+    return 'Verifikasi keamanan CAPTCHA gagal atau kedaluwarsa. Silakan ulangi verifikasi.';
+  }
+
+  if (
+    code === 'mfa_verification_failed' ||
+    code === 'mfa_challenge_expired' ||
+    msg.includes('invalid totp') ||
+    msg.includes('verification failed')
+  ) {
+    return 'Kode autentikator 6 digit tidak sesuai atau sudah kedaluwarsa.';
   }
 
   if (msg.includes('signups not allowed')) {

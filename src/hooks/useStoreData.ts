@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '@/features/auth/auth-context';
 import { queryKeys } from '@/lib/query-client';
 import {
   createCategory,
@@ -33,13 +34,23 @@ import type {
   ProductWithRelations,
   PublicationStatus,
   PublicProductFilters,
+  StoreSettings,
 } from '@/types/database';
 
 export function useStoreSettings() {
+  const qc = useQueryClient();
+  const { session } = useAuth();
+  const isAuthenticated = Boolean(session);
+  const scope = isAuthenticated ? 'auth' : 'anon';
+
   return useQuery({
-    queryKey: queryKeys.storeSettings,
-    queryFn: fetchStoreSettings,
+    queryKey: [...queryKeys.storeSettings, scope],
+    queryFn: () => fetchStoreSettings(isAuthenticated),
     staleTime: 1000 * 60 * 5,
+    placeholderData: () =>
+      isAuthenticated
+        ? qc.getQueryData<StoreSettings>([...queryKeys.storeSettings, 'anon'])
+        : undefined,
   });
 }
 

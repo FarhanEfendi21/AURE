@@ -16,17 +16,36 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   updated_at: new Date().toISOString(),
 };
 
-export async function fetchStoreSettings(): Promise<StoreSettings> {
+const PUBLIC_STORE_SETTINGS_SELECT =
+  'id, store_name, short_description, instagram_url, tiktok_url, contact_email, location_label, show_sold_products, updated_at' as const;
+
+const AUTH_STORE_SETTINGS_SELECT =
+  'id, store_name, short_description, whatsapp_number, instagram_url, tiktok_url, contact_email, location_label, show_sold_products, updated_at' as const;
+
+export async function fetchStoreSettings(includeWhatsApp = false): Promise<StoreSettings> {
   if (!isSupabaseConfigured) {
     return DEFAULT_STORE_SETTINGS;
   }
 
   const supabase = getSupabaseClient();
+
+  if (includeWhatsApp) {
+    const { data, error } = await supabase
+      .from('store_settings')
+      .select(AUTH_STORE_SETTINGS_SELECT)
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(mapSupabaseError(error, 'Gagal memuat informasi toko.'));
+    }
+
+    return (data as StoreSettings | null) ?? DEFAULT_STORE_SETTINGS;
+  }
+
   const { data, error } = await supabase
     .from('store_settings')
-    .select(
-      'id, store_name, short_description, whatsapp_number, instagram_url, tiktok_url, contact_email, location_label, show_sold_products, updated_at',
-    )
+    .select(PUBLIC_STORE_SETTINGS_SELECT)
     .limit(1)
     .maybeSingle();
 
@@ -34,7 +53,14 @@ export async function fetchStoreSettings(): Promise<StoreSettings> {
     throw new Error(mapSupabaseError(error, 'Gagal memuat informasi toko.'));
   }
 
-  return (data as StoreSettings | null) ?? DEFAULT_STORE_SETTINGS;
+  if (!data) {
+    return DEFAULT_STORE_SETTINGS;
+  }
+
+  return {
+    ...(data as Omit<StoreSettings, 'whatsapp_number'>),
+    whatsapp_number: '',
+  };
 }
 
 export async function saveStoreSettings(
@@ -62,7 +88,7 @@ export async function saveStoreSettings(
       .from('store_settings')
       .update(payload)
       .eq('id', existingId)
-      .select()
+      .select(AUTH_STORE_SETTINGS_SELECT)
       .single();
 
     if (error) {
@@ -74,7 +100,7 @@ export async function saveStoreSettings(
   const { data, error } = await supabase
     .from('store_settings')
     .upsert({ ...payload, singleton_key: true }, { onConflict: 'singleton_key' })
-    .select()
+    .select(AUTH_STORE_SETTINGS_SELECT)
     .single();
 
   if (error) {

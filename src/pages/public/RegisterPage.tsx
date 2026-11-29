@@ -12,6 +12,7 @@ import { useStoreSettings } from '@/hooks/useStoreData';
 import { DEFAULT_STORE_SETTINGS } from '@/services/store-settings.service';
 import { signUpCustomer } from '@/services/auth.service';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { isTurnstileConfigured } from '@/lib/turnstile-config';
 import {
   customerRegisterSchema,
   getSafeRedirectPath,
@@ -20,6 +21,7 @@ import {
 import { AuthShell } from '@/components/layout/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { FieldWrapper, Input } from '@/components/ui/Input';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 
 export function RegisterPage() {
   const { t } = useLanguage();
@@ -35,6 +37,9 @@ export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const captchaRequired = isTurnstileConfigured();
 
   useDocumentMeta({
     title: `${t('auth.signUp')} — ${store.store_name}`,
@@ -69,7 +74,7 @@ export function RegisterPage() {
   const onSubmit = async (values: CustomerRegisterValues) => {
     setSubmitError(null);
     try {
-      await signUpCustomer(values);
+      await signUpCustomer(values, captchaToken || undefined);
       toast.success(t('auth.accountCreated'));
       const params = new URLSearchParams({ registered: '1' });
       if (redirectPath !== '/') {
@@ -80,6 +85,7 @@ export function RegisterPage() {
         state: { email: values.email.trim().toLowerCase() },
       });
     } catch (err) {
+      setCaptchaResetKey((k) => k + 1);
       setSubmitError(err instanceof Error ? err.message : t('common.retry'));
     }
   };
@@ -231,10 +237,12 @@ export function RegisterPage() {
           </div>
         </FieldWrapper>
 
+        <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
+
         <Button
           type="submit"
           className="w-full"
-          disabled={!isOnline || !isSupabaseConfigured}
+          disabled={!isOnline || !isSupabaseConfigured || (captchaRequired && !captchaToken)}
           isLoading={isSubmitting}
           loadingLabel={t('auth.signingUp')}
         >

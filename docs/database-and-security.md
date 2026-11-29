@@ -7,7 +7,9 @@ Backend AURE dijalankan penuh di **Supabase** (PostgreSQL 15 + Supabase Auth + S
 1. `202611250001_initial_schema.sql` — Schema `private`, tabel inti (`categories`, `products`, `product_images`, `store_settings`), trigger, index performa, fungsi `is_admin()`, RPC `get_admin_dashboard_stats()`, RLS, dan grants.
 2. `202611250002_storage_policies.sql` — Bucket publik `product-images` (limit 5 MB, MIME `image/jpeg`, `image/png`, `image/webp`) dan policy Storage.
 3. `202611260001_customer_profiles.sql` — Tabel `public.profiles`, trigger auto-provisioning `on_auth_user_created`, dan RLS profil pelanggan.
-4. `supabase/seed.sql` *(opsional dev)* — Mengisi singleton `store_settings` awal dan 6 kategori baseline (`Atasan`, `Luaran`, `Bawahan`, `Tas`, `Sepatu`, `Aksesori`).
+4. `202611290001_security_package_2.sql` — Penguncian hak baca kolom `whatsapp_number` dari `anon`, penghapusan policy `UPDATE` pada `storage.objects`, serta tabel forensik append-only `private.audit_logs` beserta trigger pada `store_settings`, `products`, dan `categories`.
+5. `202611290002_security_package_3_admin_mfa.sql` — Penegakan klaim JWT `aal2` (TOTP MFA) otomatis di dalam `public.is_admin()` dan helper `public.admin_requires_mfa()` begitu admin memiliki faktor `verified` di `auth.mfa_factors`.
+6. `supabase/seed.sql` *(opsional dev)* — Mengisi singleton `store_settings` awal dan 6 kategori baseline (`Atasan`, `Luaran`, `Bawahan`, `Tas`, `Sepatu`, `Aksesori`).
 
 ## Skema Tabel & Constraint
 
@@ -30,15 +32,24 @@ Backend AURE dijalankan penuh di **Supabase** (PostgreSQL 15 + Supabase Auth + S
 | `public.categories` | `SELECT` jika `is_active` | `SELECT` jika `is_active` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` semua |
 | `public.products` | `SELECT` jika `published` | `SELECT` jika `published` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` semua |
 | `public.product_images` | `SELECT` jika produk `published` | `SELECT` jika produk `published` | `SELECT`, `INSERT`, `UPDATE`, `DELETE` semua |
-| `public.store_settings` | `SELECT` semua | `SELECT` semua | `SELECT`, `INSERT`, `UPDATE` (tanpa `DELETE`) |
+| `public.store_settings` | `SELECT` kolom publik (tanpa `whatsapp_number`) | `SELECT` semua (termasuk `whatsapp_number`) | `SELECT`, `INSERT`, `UPDATE` (tanpa `DELETE`) |
 | `public.profiles` | Ditolak | `SELECT` & `UPDATE` milik sendiri (`auth.uid() = id`) | `SELECT` semua, `UPDATE` milik sendiri |
+| `private.audit_logs` | Ditolak | Ditolak | Ditolak via API (append-only oleh trigger `SECURITY DEFINER`, dibaca `postgres`/`service_role`) |
 | `get_admin_dashboard_stats()` | Ditolak | Ditolak (`42501`) | `EXECUTE` diizinkan |
 
 ### Storage Bucket (`product-images`)
 
 - **SELECT (`anon`, `authenticated`):** Publik untuk seluruh objek dalam bucket `product-images`.
 - **INSERT (`authenticated`):** Hanya `is_admin()` dan wajib berada di prefix folder pertama `products` (`(storage.foldername(name))[1] = 'products'`).
-- **UPDATE & DELETE (`authenticated`):** Hanya `is_admin()`.
+- **DELETE (`authenticated`):** Hanya `is_admin()` (policy `UPDATE` dihapus karena seluruh unggahan bersifat immutable `upsert: false`).
+
+## Hardening Aplikasi & Header HTTP (Paket 1)
+
+- **Content-Security-Policy (CSP) & HSTS (`vercel.json`, `index.html`, `public/theme-init.js`):**
+  - Skrip inisialisasi tema anti-FOUC dipisahkan ke `/theme-init.js` (ikut diprecache Service Worker di `vite.config.ts`) sehingga `script-src` tidak memerlukan `'unsafe-inline'` maupun `'unsafe-eval'`.
+  - `connect-src` dibatasi ke `'self'`, `*.supabase.co`, Google Fonts, dan Vercel Toolbar preview untuk memitigasi eksfiltrasi token `localStorage`, dilengkapi `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, serta `Strict-Transport-Security` (`max-age=63072000; includeSubDomains; preload`).
+- **Sanitasi Pencarian PostgREST (`src/services/products.service.ts`):** `sanitizeSearchTerm()` menyaring operator pemisah `.or()` dan wildcard/escape `ILIKE` (`[,%()._*\\]`) serta membatasi panjang kueri maksimum `80` karakter.
+- **Pembersihan EXIF/GPS Foto Produk (`src/lib/image-optimizer.ts`):** Seluruh foto unggahan admin wajib melewati re-encode `<canvas>` (`image/webp`, termasuk file WebP kecil `<= 350 KB` atau kompresi cadangan kualitas `0.72`) sehingga metadata kamera/koordinat GPS terhapus sebelum masuk ke bucket publik `product-images`.
 
 ## Pemetaan Error (`src/services/error-mapper.ts`)
 

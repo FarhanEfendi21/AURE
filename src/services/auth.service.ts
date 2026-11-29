@@ -6,6 +6,24 @@ import type {
 } from '@/lib/validators/schemas';
 import type { UserProfile } from '@/types/database';
 
+export interface AdminSignInResult {
+  mfaRequired: boolean;
+  factorId?: string;
+}
+
+export interface AdminTotpFactor {
+  id: string;
+  friendlyName: string;
+  status: 'verified' | 'unverified';
+  createdAt: string;
+}
+
+export interface AdminTotpEnrollment {
+  factorId: string;
+  qrCode: string;
+  secret: string;
+}
+
 export async function checkIsAdmin(): Promise<boolean> {
   const supabase = getSupabaseClient();
   const { data, error } = await supabase.rpc('is_admin');
@@ -15,7 +33,41 @@ export async function checkIsAdmin(): Promise<boolean> {
   return Boolean(data);
 }
 
-export async function signInAdmin(email: string, password: string): Promise<void> {
+export async function checkAdminRequiresMfa(): Promise<{
+  required: boolean;
+  factorId: string | null;
+}> {
+  const supabase = getSupabaseClient();
+  const { data: rpcRequired, error: rpcErr } = await supabase.rpc('admin_requires_mfa');
+
+  if (!rpcErr && rpcRequired === false) {
+    return { required: false, factorId: null };
+  }
+
+  const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const needsStepUp =
+    Boolean(rpcRequired) ||
+    (aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2');
+
+  if (!needsStepUp) {
+    return { required: false, factorId: null };
+  }
+
+  const { data: factorsData } = await supabase.auth.mfa.listFactors();
+  const verifiedTotp = factorsData?.totp?.find((f) => f.status === 'verified') ?? null;
+
+  if (!verifiedTotp) {
+    return { required: false, factorId: null };
+  }
+
+  return { required: true, factorId: verifiedTotp.id };
+}
+
+export async function signInAdmin(
+  email: string,
+  password: string,
+  captchaToken?: string,
+): Promise<AdminSignInResult> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new Error('Login memerlukan koneksi internet.');
   }
@@ -24,10 +76,47 @@ export async function signInAdmin(email: string, password: string): Promise<void
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim().toLowerCase(),
     password,
+    options: captchaToken ? { captchaToken } : undefined,
   });
 
   if (error || !data.user) {
     throw new Error(mapSupabaseError(error, 'Email atau kata sandi tidak sesuai.'));
+  }
+
+  const mfaCheck = await checkAdminRequiresMfa();
+  if (mfaCheck.required && mfaCheck.factorId) {
+    return { mfaRequired: true, factorId: mfaCheck.factorId };
+  }
+
+  const isAdmin = await checkIsAdmin();
+  if (!isAdmin) {
+    await supabase.auth.signOut();
+    throw new Error('Akun ini tidak memiliki hak akses admin.');
+  }
+
+  return { mfaRequired: false };
+}
+
+export async function verifyAdminMfaChallenge(factorId: string, code: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Verifikasi 2FA memerlukan koneksi internet.');
+  }
+
+  const cleanedCode = code.replace(/\D/g, '').trim();
+  if (cleanedCode.length !== 6) {
+    throw new Error('Masukkan 6 digit kode dari aplikasi autentikator.');
+  }
+
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.auth.mfa.challengeAndVerify({
+    factorId,
+    code: cleanedCode,
+  });
+
+  if (error) {
+    throw new Error(
+      mapSupabaseError(error, 'Kode autentikator 6 digit tidak sesuai atau sudah kedaluwarsa.'),
+    );
   }
 
   const isAdmin = await checkIsAdmin();
@@ -37,7 +126,89 @@ export async function signInAdmin(email: string, password: string): Promise<void
   }
 }
 
-export async function signInCustomer(email: string, password: string): Promise<void> {
+export async function listAdminTotpFactors(): Promise<{
+  factors: AdminTotpFactor[];
+  currentLevel: 'aal1' | 'aal2' | null;
+}> {
+  const supabase = getSupabaseClient();
+  const [{ data: factorsData, error: factorsErr }, { data: aalData }] = await Promise.all([
+    supabase.auth.mfa.listFactors(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
+
+  if (factorsErr) {
+    throw new Error(mapSupabaseError(factorsErr, 'Gagal memuat status autentikasi 2FA.'));
+  }
+
+  const factors: AdminTotpFactor[] = (factorsData?.totp ?? []).map((f) => ({
+    id: f.id,
+    friendlyName: f.friendly_name ?? 'AURE Authenticator',
+    status: f.status,
+    createdAt: f.created_at,
+  }));
+
+  return {
+    factors,
+    currentLevel: (aalData?.currentLevel as 'aal1' | 'aal2' | null) ?? null,
+  };
+}
+
+export async function enrollAdminTotpFactor(
+  friendlyName = 'AURE Admin',
+): Promise<AdminTotpEnrollment> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Aktivasi 2FA memerlukan koneksi internet.');
+  }
+
+  const supabase = getSupabaseClient();
+
+  // Clean up any stale unverified TOTP factors so re-enrollment never collides on friendly_name
+  const { data: existing } = await supabase.auth.mfa.listFactors();
+  const staleUnverified = (existing?.all ?? []).filter(
+    (f) => f.factor_type === 'totp' && f.status === 'unverified',
+  );
+  for (const stale of staleUnverified) {
+    await supabase.auth.mfa.unenroll({ factorId: stale.id });
+  }
+
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    friendlyName,
+  });
+
+  if (error || !data) {
+    throw new Error(mapSupabaseError(error, 'Gagal memulai pendaftaran autentikator 2FA.'));
+  }
+
+  return {
+    factorId: data.id,
+    qrCode: data.totp.qr_code,
+    secret: data.totp.secret,
+  };
+}
+
+export async function unenrollAdminTotpFactor(factorId: string): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Menonaktifkan 2FA memerlukan koneksi internet.');
+  }
+
+  const supabase = getSupabaseClient();
+  const { error } = await supabase.auth.mfa.unenroll({ factorId });
+  if (error) {
+    throw new Error(
+      mapSupabaseError(
+        error,
+        'Gagal menonaktifkan 2FA. Pastikan sesi Anda sudah terverifikasi 2FA (AAL2).',
+      ),
+    );
+  }
+}
+
+export async function signInCustomer(
+  email: string,
+  password: string,
+  captchaToken?: string,
+): Promise<void> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new Error('Masuk akun memerlukan koneksi internet.');
   }
@@ -47,6 +218,7 @@ export async function signInCustomer(email: string, password: string): Promise<v
   const { data, error } = await supabase.auth.signInWithPassword({
     email: normalizedEmail,
     password,
+    options: captchaToken ? { captchaToken } : undefined,
   });
 
   if (error) {
@@ -60,6 +232,7 @@ export async function signInCustomer(email: string, password: string): Promise<v
 
 export async function signUpCustomer(
   values: Pick<CustomerRegisterValues, 'full_name' | 'email' | 'password'>,
+  captchaToken?: string,
 ): Promise<void> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new Error('Pendaftaran akun memerlukan koneksi internet.');
@@ -75,6 +248,7 @@ export async function signUpCustomer(
       data: {
         full_name: values.full_name.trim(),
       },
+      captchaToken: captchaToken || undefined,
     },
   });
 
@@ -82,8 +256,11 @@ export async function signUpCustomer(
     throw new Error(mapSupabaseError(error, 'Gagal mendaftarkan akun baru.'));
   }
 
+  // Neutral OWASP anti-enumeration message when identities array is empty
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-    throw new Error('Email ini sudah terdaftar. Silakan masuk atau gunakan reset kata sandi.');
+    throw new Error(
+      'Pendaftaran belum dapat diproses. Jika Anda sudah memiliki akun, silakan masuk atau gunakan fitur lupa kata sandi.',
+    );
   }
 
   // Clear auto-created session so user proceeds directly to the login page as requested
@@ -100,25 +277,7 @@ export async function signOutAdmin(): Promise<void> {
   }
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    throw new Error('Reset kata sandi memerlukan koneksi internet.');
-  }
-
-  const supabase = getSupabaseClient();
-  const redirectTo =
-    typeof window !== 'undefined' ? `${window.location.origin}/admin/login` : undefined;
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-    redirectTo,
-  });
-
-  if (error) {
-    throw new Error(mapSupabaseError(error, 'Gagal mengirim tautan reset kata sandi.'));
-  }
-}
-
-export async function requestCustomerPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     throw new Error('Reset kata sandi memerlukan koneksi internet.');
   }
@@ -129,6 +288,29 @@ export async function requestCustomerPasswordReset(email: string): Promise<void>
 
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
     redirectTo,
+    captchaToken: captchaToken || undefined,
+  });
+
+  if (error) {
+    throw new Error(mapSupabaseError(error, 'Gagal mengirim tautan reset kata sandi.'));
+  }
+}
+
+export async function requestCustomerPasswordReset(
+  email: string,
+  captchaToken?: string,
+): Promise<void> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new Error('Reset kata sandi memerlukan koneksi internet.');
+  }
+
+  const supabase = getSupabaseClient();
+  const redirectTo =
+    typeof window !== 'undefined' ? `${window.location.origin}/reset-password` : undefined;
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+    redirectTo,
+    captchaToken: captchaToken || undefined,
   });
 
   if (error) {

@@ -12,6 +12,7 @@ import { useStoreSettings } from '@/hooks/useStoreData';
 import { DEFAULT_STORE_SETTINGS } from '@/services/store-settings.service';
 import { requestCustomerPasswordReset } from '@/services/auth.service';
 import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { isTurnstileConfigured } from '@/lib/turnstile-config';
 import {
   getSafeRedirectPath,
   loginSchema,
@@ -22,6 +23,7 @@ import {
 import { AuthShell } from '@/components/layout/AuthShell';
 import { Button } from '@/components/ui/Button';
 import { FieldWrapper, Input } from '@/components/ui/Input';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 
 export function LoginPage() {
   const { t } = useLanguage();
@@ -44,6 +46,9 @@ export function LoginPage() {
 
   const [resetMode, setResetMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const captchaRequired = isTurnstileConfigured();
 
   useDocumentMeta({
     title: `${t('auth.signIn')} — ${store.store_name}`,
@@ -72,10 +77,11 @@ export function LoginPage() {
   const onSubmitLogin = async (values: LoginFormValues) => {
     setAuthError(null);
     try {
-      await signInCustomer(values.email, values.password);
+      await signInCustomer(values.email, values.password, captchaToken || undefined);
       toast.success(t('auth.welcomeBack'));
       navigate(redirectPath, { replace: true });
     } catch (err) {
+      setCaptchaResetKey((k) => k + 1);
       setAuthError(err instanceof Error ? err.message : t('common.retry'));
     }
   };
@@ -83,10 +89,11 @@ export function LoginPage() {
   const onSubmitReset = async (values: ResetPasswordValues) => {
     setAuthError(null);
     try {
-      await requestCustomerPasswordReset(values.email);
+      await requestCustomerPasswordReset(values.email, captchaToken || undefined);
       setResetSent(true);
       toast.success(t('auth.resetSentInfo'));
     } catch (err) {
+      setCaptchaResetKey((k) => k + 1);
       setAuthError(err instanceof Error ? err.message : t('common.retry'));
     }
   };
@@ -169,10 +176,12 @@ export function LoginPage() {
               />
             </FieldWrapper>
 
+            <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
+
             <Button
               type="submit"
               className="w-full"
-              disabled={!isOnline || !isSupabaseConfigured}
+              disabled={!isOnline || !isSupabaseConfigured || (captchaRequired && !captchaToken)}
               isLoading={resetForm.formState.isSubmitting}
               loadingLabel={t('auth.sending')}
             >
@@ -249,10 +258,12 @@ export function LoginPage() {
             </button>
           </div>
 
+          <TurnstileWidget onTokenChange={setCaptchaToken} resetKey={captchaResetKey} />
+
           <Button
             type="submit"
             className="w-full"
-            disabled={!isOnline || !isSupabaseConfigured}
+            disabled={!isOnline || !isSupabaseConfigured || (captchaRequired && !captchaToken)}
             isLoading={isSubmitting}
             loadingLabel={t('auth.verifying')}
           >

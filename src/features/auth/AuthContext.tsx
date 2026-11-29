@@ -3,6 +3,7 @@ import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase/client';
 import {
+  checkAdminRequiresMfa,
   checkIsAdmin,
   fetchMyProfile,
   signInAdmin,
@@ -12,11 +13,17 @@ import {
 import { AuthContext, type AuthContextValue } from '@/features/auth/auth-context';
 import type { UserProfile } from '@/types/database';
 
+function safeCheckAdminRequiresMfa(): Promise<{ required: boolean; factorId: string | null }> {
+  return checkAdminRequiresMfa().catch(() => ({ required: false, factorId: null }));
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isUnauthorizedUser, setIsUnauthorizedUser] = useState(false);
   const hydrateIdRef = useRef(0);
@@ -34,6 +41,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeUserIdRef.current = null;
       setProfile(null);
       setIsAdmin(false);
+      setMfaRequired(false);
+      setMfaFactorId(null);
       setIsUnauthorizedUser(false);
       setIsLoading(false);
       return;
@@ -42,18 +51,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     activeUserIdRef.current = nextSession.user.id;
 
     try {
-      const [adminOk, userProfile] = await Promise.all([
+      const [adminOk, userProfile, mfaState] = await Promise.all([
         checkIsAdmin(),
         fetchMyProfile(nextSession.user.id),
+        safeCheckAdminRequiresMfa(),
       ]);
       if (reqId !== hydrateIdRef.current) return;
       setIsAdmin(adminOk);
-      setIsUnauthorizedUser(!adminOk);
+      setMfaRequired(mfaState.required);
+      setMfaFactorId(mfaState.factorId);
+      setIsUnauthorizedUser(!adminOk && !mfaState.required);
       setProfile(userProfile);
     } catch {
       if (reqId !== hydrateIdRef.current) return;
       activeUserIdRef.current = null;
       setIsAdmin(false);
+      setMfaRequired(false);
+      setMfaFactorId(null);
       setIsUnauthorizedUser(true);
       setProfile(null);
     } finally {
@@ -82,12 +96,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT') {
         queryClient.removeQueries({ queryKey: ['admin'] });
         queryClient.removeQueries({ queryKey: ['customer'] });
+        queryClient.removeQueries({ queryKey: ['store-settings', 'auth'] });
       }
 
       // Avoid toggling isLoading when Supabase re-emits or refreshes the same signed-in user (e.g. browser tab switch)
       if (nextUserId && nextUserId === activeUserIdRef.current) {
         setSession(nextSession);
-        if (event === 'USER_UPDATED') {
+        if (event === 'MFA_CHALLENGE_VERIFIED') {
+          void Promise.all([checkIsAdmin(), safeCheckAdminRequiresMfa()])
+            .then(([adminOk, mfaState]) => {
+              if (mounted && activeUserIdRef.current === nextUserId) {
+                setIsAdmin(adminOk);
+                setMfaRequired(mfaState.required);
+                setMfaFactorId(mfaState.factorId);
+                setIsUnauthorizedUser(!adminOk && !mfaState.required);
+              }
+            })
+            .catch(() => undefined);
+        } else if (event === 'USER_UPDATED') {
           void fetchMyProfile(nextUserId)
             .then((updated) => {
               if (mounted && activeUserIdRef.current === nextUserId) {
@@ -117,6 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         initialResolved = true;
         activeUserIdRef.current = null;
         setIsAdmin(false);
+        setMfaRequired(false);
+        setMfaFactorId(null);
         setProfile(null);
         setIsLoading(false);
       });
@@ -136,18 +164,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [hydrateSessionState, invalidateHydration, queryClient]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    await signInAdmin(email, password);
+  const signIn = useCallback(async (email: string, password: string, captchaToken?: string) => {
+    return signInAdmin(email, password, captchaToken);
   }, []);
 
-  const signInCustomer = useCallback(async (email: string, password: string) => {
-    await signInCustomerService(email, password);
-  }, []);
+  const signInCustomer = useCallback(
+    async (email: string, password: string, captchaToken?: string) => {
+      await signInCustomerService(email, password, captchaToken);
+    },
+    [],
+  );
 
   const refreshProfile = useCallback(async () => {
     if (!session?.user) return;
-    const updated = await fetchMyProfile(session.user.id);
+    const [updated, adminOk, mfaState] = await Promise.all([
+      fetchMyProfile(session.user.id),
+      checkIsAdmin(),
+      safeCheckAdminRequiresMfa(),
+    ]);
     setProfile(updated);
+    setIsAdmin(adminOk);
+    setMfaRequired(mfaState.required);
+    setMfaFactorId(mfaState.factorId);
   }, [session?.user]);
 
   const signOut = useCallback(async () => {
@@ -156,9 +194,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Clear sensitive user & admin query cache on logout (FR-AUTH-04)
     queryClient.removeQueries({ queryKey: ['admin'] });
     queryClient.removeQueries({ queryKey: ['customer'] });
+    queryClient.removeQueries({ queryKey: ['store-settings', 'auth'] });
     setSession(null);
     setProfile(null);
     setIsAdmin(false);
+    setMfaRequired(false);
+    setMfaFactorId(null);
     setIsUnauthorizedUser(false);
     setIsLoading(false);
   }, [invalidateHydration, queryClient]);
@@ -171,6 +212,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       isLoading,
       isUnauthorizedUser,
+      mfaRequired,
+      mfaFactorId,
       signIn,
       signInCustomer,
       signOut,
@@ -182,6 +225,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       isLoading,
       isUnauthorizedUser,
+      mfaRequired,
+      mfaFactorId,
       signIn,
       signInCustomer,
       signOut,

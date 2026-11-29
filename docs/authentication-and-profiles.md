@@ -26,7 +26,8 @@ AURE menggunakan **Supabase Auth** untuk dua jenis pengguna dalam satu sistem se
 - Validasi Zod `customerRegisterSchema`: nama lengkap (2–100 karakter), email valid (dinormalisasi lowercase), kata sandi kuat (`strongPasswordSchema`: 8–72 karakter, minimal 1 huruf dan 1 angka), dan konfirmasi sandi.
 - Memanggil `signUpCustomer()` (`src/services/auth.service.ts`) yang mengirim `full_name` ke `user_metadata`.
 - Trigger PostgreSQL `on_auth_user_created` (`handle_new_auth_user()` pada migrasi `202611260001_customer_profiles.sql`) otomatis membuat baris di `public.profiles`.
-- Mendeteksi email duplikat saat Supabase mengembalikan `identities: []`.
+- Mendeteksi duplikasi pendaftaran dengan pesan netral anti-enumerasi (*"Jika Anda sudah memiliki akun..."*) agar email terdaftar tidak dapat dipanen bot.
+- Mendukung proteksi bot **Cloudflare Turnstile CAPTCHA** (`src/components/ui/TurnstileWidget.tsx` & `src/lib/turnstile-config.ts`) secara otomatis pada halaman Registrasi, Login, Reset Sandi, dan Login Admin begitu variabel `VITE_TURNSTILE_SITE_KEY` disetel.
 - Jika Supabase langsung membuat sesi (`enable_confirmations = false`), `signUpCustomer` melakukan `signOut({ scope: 'local' })` lalu mengarahkan pengguna ke `/login?registered=1` dengan email terisi otomatis melalui `location.state`.
 
 ### 2. Masuk & Lupa Sandi (`/login` — `LoginPage.tsx`)
@@ -47,13 +48,15 @@ AURE menggunakan **Supabase Auth** untuk dua jenis pengguna dalam satu sistem se
 
 ## Alur Autentikasi Admin
 
-### 1. Login Admin (`/admin/login` — `AdminLoginPage.tsx`)
-- Memanggil `signInAdmin()`: melakukan `signInWithPassword`, lalu segera memverifikasi `checkIsAdmin()`.
+### 1. Login Admin & Verifikasi 2FA (`/admin/login` — `AdminLoginPage.tsx`)
+- Memanggil `signInAdmin()`: melakukan `signInWithPassword` (beserta `captchaToken` Turnstile jika aktif), lalu memeriksa `checkAdminRequiresMfa()`.
+- **Step-Up 2FA (`AAL2`):** Jika akun admin sudah mengaktifkan TOTP Authenticator, halaman otomatis beralih ke input 6 digit OTP (`verifyAdminMfaChallenge` → `supabase.auth.mfa.challengeAndVerify`) untuk menaikkan sesi ke `aal2` sebelum masuk ke dashboard.
+- Aktivasi & penonaktifan TOTP QR Authenticator tersedia langsung di halaman **Pengaturan Admin** (`src/features/auth/AdminMfaCard.tsx`).
 - Jika kredensial valid tetapi akun bukan admin, sesi langsung dicabut (`signOut()`) dan dilempar error *Akun ini tidak memiliki hak akses admin*.
 
 ### 2. Proteksi Rute (`src/features/auth/ProtectedAdminRoute.tsx`)
 - Menahan render dengan indikator loading selama `isLoading`.
-- Jika tidak ada `session` → redirect ke `/admin/login` sambil menyimpan `state={{ from: location }}`.
+- Jika tidak ada `session` atau admin ber-2FA masih berada pada sesi `aal1` (`mfaRequired === true`) → redirect ke `/admin/login` sambil menyimpan `state={{ from: location }}`.
 - Jika ada `session` (mis. login sebagai pelanggan) tetapi `!isAdmin` → menampilkan layar *Akses admin ditolak* dengan opsi *Keluar akun* atau *Ke Beranda*.
 
 ## File Utama & Pengujian
@@ -66,5 +69,4 @@ AURE menggunakan **Supabase Auth** untuk dua jenis pengguna dalam satu sistem se
 
 ## Catatan Teknis & Drift
 
-- **Reset password admin:** `requestPasswordReset()` di `src/services/auth.service.ts` mengarahkan tautan recovery ke `/admin/login`, tetapi `AdminLoginPage.tsx` belum menyediakan form input sandi baru untuk sesi recovery (berbeda dengan `/reset-password` pada alur pelanggan).
 - **Drift `README.md`:** `README.md` masih mencantumkan instruksi mematikan public sign-up (`Allow new users to sign up`), sementara fitur akun pelanggan dan `supabase/config.toml` (`enable_signup = true`, `enable_confirmations = false`) sudah mengaktifkan pendaftaran publik.

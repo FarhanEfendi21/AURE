@@ -12,6 +12,7 @@ const authMocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   unsubscribe: vi.fn(),
   checkIsAdmin: vi.fn(),
+  checkAdminRequiresMfa: vi.fn(),
   fetchMyProfile: vi.fn(),
   signOutAdmin: vi.fn(),
 }));
@@ -31,6 +32,7 @@ vi.mock('@/lib/supabase/client', () => ({
 
 vi.mock('@/services/auth.service', () => ({
   checkIsAdmin: authMocks.checkIsAdmin,
+  checkAdminRequiresMfa: authMocks.checkAdminRequiresMfa,
   fetchMyProfile: authMocks.fetchMyProfile,
   signInAdmin: vi.fn(),
   signInCustomer: vi.fn(),
@@ -72,6 +74,8 @@ describe('AuthProvider tab-switch session persistence', () => {
     authMocks.getSession.mockReset();
     authMocks.unsubscribe.mockReset();
     authMocks.checkIsAdmin.mockReset();
+    authMocks.checkAdminRequiresMfa.mockReset();
+    authMocks.checkAdminRequiresMfa.mockResolvedValue({ required: false, factorId: null });
     authMocks.fetchMyProfile.mockReset();
     authMocks.signOutAdmin.mockReset();
   });

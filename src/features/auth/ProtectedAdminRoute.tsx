@@ -5,7 +5,7 @@ import { useLanguage } from '@/hooks/language-context';
 import { Button } from '@/components/ui/Button';
 
 export function ProtectedAdminRoute() {
-  const { session, isAdmin, isLoading, signOut } = useAuth();
+  const { session, isAdmin, isLoading, mfaRequired, signOut } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
 
@@ -22,7 +22,7 @@ export function ProtectedAdminRoute() {
     );
   }
 
-  if (!session) {
+  if (!session || (!isAdmin && mfaRequired)) {
     return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
 

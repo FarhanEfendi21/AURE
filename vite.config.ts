@@ -12,6 +12,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: [
         'favicon.svg',
+        'theme-init.js',
         'icons/apple-touch-icon.png',
         'icons/icon-192.png',
         'icons/icon-512.png',
@@ -55,9 +56,14 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
-          // Never cache Supabase Auth or write operations
+          // Never cache Supabase Auth or authenticated WhatsApp number queries
           {
             urlPattern: /^https:\/\/.*\.supabase\.co\/auth\/v1\/.*/i,
+            handler: 'NetworkOnly',
+          },
+          {
+            urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/store_settings\?.*whatsapp_number.*/i,
+            method: 'GET',
             handler: 'NetworkOnly',
           },
           // Public catalog & settings GET requests: NetworkFirst with short cache fallback

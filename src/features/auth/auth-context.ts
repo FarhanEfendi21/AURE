@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
+import type { AdminSignInResult } from '@/services/auth.service';
 import type { UserProfile } from '@/types/database';
 
 export interface AuthContextValue {
@@ -9,8 +10,14 @@ export interface AuthContextValue {
   isAdmin: boolean;
   isLoading: boolean;
   isUnauthorizedUser: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signInCustomer: (email: string, password: string) => Promise<void>;
+  mfaRequired?: boolean;
+  mfaFactorId?: string | null;
+  signIn: (
+    email: string,
+    password: string,
+    captchaToken?: string,
+  ) => Promise<AdminSignInResult | void>;
+  signInCustomer: (email: string, password: string, captchaToken?: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }

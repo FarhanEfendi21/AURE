@@ -23,21 +23,7 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <title>AURE</title>
-  <script>
-    (function () {
-      try {
-        var stored = localStorage.getItem('aure-theme');
-        var prefersDark =
-          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var isDark = stored === 'dark' || (!stored && prefersDark);
-        var root = document.documentElement;
-        root.classList.toggle('dark', isDark);
-        root.style.colorScheme = isDark ? 'dark' : 'light';
-        var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute('content', isDark ? '#0B0B0D' : '#FFFFFF');
-      } catch (_) { }
-    })();
-  </script>
+  <script src="/theme-init.js"></script>
 </head>
 
 <body

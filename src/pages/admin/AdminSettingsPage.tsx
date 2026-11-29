@@ -17,6 +17,7 @@ import { storeSettingsSchema, type StoreSettingsFormValues } from '@/lib/validat
 import { Button } from '@/components/ui/Button';
 import { UnsavedChangesDialog } from '@/components/ui/Dialog';
 import { FieldWrapper, Input, Textarea } from '@/components/ui/Input';
+import { AdminMfaCard } from '@/features/auth/AdminMfaCard';
 
 function WhatsAppLivePreview({ control }: { control: Control<StoreSettingsFormValues> }) {
   const { locale, t } = useLanguage();
@@ -286,6 +287,8 @@ export function AdminSettingsPage() {
           </Button>
         </div>
       </form>
+
+      <AdminMfaCard />
 
       <UnsavedChangesDialog blocker={blocker} />
     </div>
