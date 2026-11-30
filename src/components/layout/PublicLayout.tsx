@@ -38,9 +38,9 @@ export function PublicLayout() {
 
   const displayName = user
     ? profile?.full_name ||
-      (user.user_metadata?.full_name as string | undefined) ||
-      user.email?.split('@')[0] ||
-      t('role.member')
+    (user.user_metadata?.full_name as string | undefined) ||
+    user.email?.split('@')[0] ||
+    t('role.member')
     : t('role.guest');
 
   const roleLabel = isAdmin ? t('role.admin') : user ? t('role.member') : t('role.visitor');
@@ -49,24 +49,20 @@ export function PublicLayout() {
     'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-[#111827] transition-colors duration-150 hover:bg-[#F3F4F6] hover:border-[#D1D5DB] dark:border-white/[0.08] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:bg-[#1E1E24] dark:hover:border-white/20 cursor-pointer';
 
   const iconNavClass = ({ isActive }: { isActive: boolean }) =>
-    `relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150 ${
-      isActive
-        ? 'border-[#111827] bg-[#111827] text-white dark:border-[#F4F4F5] dark:bg-[#F4F4F5] dark:text-[#0B0B0D]'
-        : 'border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F3F4F6] hover:border-[#D1D5DB] dark:border-white/[0.08] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:bg-[#1E1E24] dark:hover:border-white/20'
+    `relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border transition-colors duration-150 ${isActive
+      ? 'border-[#111827] bg-[#111827] text-white dark:border-[#F4F4F5] dark:bg-[#F4F4F5] dark:text-[#0B0B0D]'
+      : 'border-[#E5E7EB] bg-white text-[#111827] hover:bg-[#F3F4F6] hover:border-[#D1D5DB] dark:border-white/[0.08] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:bg-[#1E1E24] dark:hover:border-white/20'
     }`;
 
   const primaryNavClass = (isCompact: boolean) => ({ isActive }: { isActive: boolean }) =>
-    `flex h-11 items-center overflow-hidden rounded-[12px] text-sm transition-[background-color,color,border-color,box-shadow,width,padding] ${SMOOTH_EASE} ${
-      isCompact ? 'mx-auto w-11 justify-center px-0' : 'w-full justify-start px-4'
-    } ${
-      isActive
-        ? 'bg-white text-[#111827] font-medium border border-[#E5E7EB]/90 shadow-[0_1px_3px_rgba(17,24,39,0.06)] dark:bg-[#1A1A21] dark:text-[#F4F4F5] dark:border-white/[0.1] dark:shadow-none'
-        : 'border border-transparent text-[#667085] hover:bg-black/[0.03] hover:text-[#111827] dark:text-[#A1A1AA] dark:hover:bg-white/[0.04] dark:hover:text-[#F4F4F5]'
+    `flex h-11 items-center overflow-hidden rounded-[12px] text-sm transition-[background-color,color,border-color,box-shadow,width,padding] ${SMOOTH_EASE} ${isCompact ? 'mx-auto w-11 justify-center px-0' : 'w-full justify-start px-4'
+    } ${isActive
+      ? 'bg-white text-[#111827] font-medium border border-[#E5E7EB]/90 shadow-[0_1px_3px_rgba(17,24,39,0.06)] dark:bg-[#1A1A21] dark:text-[#F4F4F5] dark:border-white/[0.1] dark:shadow-none'
+      : 'border border-transparent text-[#667085] hover:bg-black/[0.03] hover:text-[#111827] dark:text-[#A1A1AA] dark:hover:bg-white/[0.04] dark:hover:text-[#F4F4F5]'
     }`;
 
   const labelRevealClass = (isCompact: boolean) =>
-    `whitespace-nowrap overflow-hidden transition-[opacity,max-width,margin] ${SMOOTH_EASE} ${
-      isCompact ? 'max-w-0 opacity-0 ml-0' : 'max-w-[160px] opacity-100 ml-3.5'
+    `whitespace-nowrap overflow-hidden transition-[opacity,max-width,margin] ${SMOOTH_EASE} ${isCompact ? 'max-w-0 opacity-0 ml-0' : 'max-w-[160px] opacity-100 ml-3.5'
     }`;
 
   const renderPrimaryNav = (isCompact: boolean, onNavigate?: () => void) => (
@@ -120,13 +116,12 @@ export function PublicLayout() {
 
   const renderProfileCard = (isCompact: boolean, onNavigate?: () => void) => (
     <Link
-      to="/account"
+      to={user ? '/account' : '/login'}
       onClick={onNavigate}
-      aria-label={t('nav.profileNamed', { name: displayName })}
+      aria-label={user ? t('nav.profileNamed', { name: displayName }) : t('nav.loginOrRegister')}
       title={`${displayName} (${roleLabel})`}
-      className={`group flex items-center overflow-hidden rounded-[12px] transition-[background-color,width,padding] ${SMOOTH_EASE} hover:bg-black/[0.03] dark:hover:bg-white/[0.04] ${
-        isCompact ? 'mx-auto h-10 w-10 justify-center p-0' : 'w-full px-2 py-1.5'
-      }`}
+      className={`group flex items-center overflow-hidden rounded-[12px] transition-[background-color,width,padding] ${SMOOTH_EASE} hover:bg-black/[0.03] dark:hover:bg-white/[0.04] ${isCompact ? 'mx-auto h-10 w-10 justify-center p-0' : 'w-full px-2 py-1.5'
+        }`}
     >
       <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-[#111827] shadow-[0_1px_2px_rgba(17,24,39,0.05)] dark:border-white/[0.1] dark:bg-[#1A1A21] dark:text-[#F4F4F5]">
         {user ? (
@@ -149,9 +144,8 @@ export function PublicLayout() {
       </div>
 
       <div
-        className={`min-w-0 leading-tight overflow-hidden whitespace-nowrap transition-[opacity,max-width,margin] ${SMOOTH_EASE} ${
-          isCompact ? 'max-w-0 opacity-0 ml-0' : 'max-w-[160px] opacity-100 ml-3'
-        }`}
+        className={`min-w-0 leading-tight overflow-hidden whitespace-nowrap transition-[opacity,max-width,margin] ${SMOOTH_EASE} ${isCompact ? 'max-w-0 opacity-0 ml-0' : 'max-w-[160px] opacity-100 ml-3'
+          }`}
       >
         <p className="truncate font-display-serif text-sm font-medium text-[#111827] dark:text-[#F4F4F5]">
           {displayName}
@@ -165,9 +159,8 @@ export function PublicLayout() {
     <div className="border-t border-[#E5E7EB]/80 dark:border-white/[0.08]">
       <div
         aria-hidden={isCompact || undefined}
-        className={`grid transition-[grid-template-rows,opacity] ${SMOOTH_EASE} ${
-          isCompact ? 'grid-rows-[0fr] opacity-0 pointer-events-none' : 'grid-rows-[1fr] opacity-100'
-        }`}
+        className={`grid transition-[grid-template-rows,opacity] ${SMOOTH_EASE} ${isCompact ? 'grid-rows-[0fr] opacity-0 pointer-events-none' : 'grid-rows-[1fr] opacity-100'
+          }`}
       >
         <div className="overflow-hidden">
           <div className="px-5 pt-4 pb-3 space-y-2.5">
@@ -202,9 +195,8 @@ export function PublicLayout() {
 
       {/* Icon Action Bar: Auth + Language + Dark Mode */}
       <div
-        className={`flex items-center border-t border-[#E5E7EB]/70 py-3 dark:border-white/[0.06] transition-[padding,gap] ${SMOOTH_EASE} ${
-          isCompact ? 'flex-col justify-center gap-2 px-0' : 'justify-between gap-2 px-4'
-        }`}
+        className={`flex items-center border-t border-[#E5E7EB]/70 py-3 dark:border-white/[0.06] transition-[padding,gap] ${SMOOTH_EASE} ${isCompact ? 'flex-col justify-center gap-2 px-0' : 'justify-between gap-2 px-4'
+          }`}
       >
         {!authLoading && !user ? (
           <NavLink
@@ -254,9 +246,8 @@ export function PublicLayout() {
       {/* Desktop Smooth Collapsible Side Navbar */}
       <aside
         aria-label={t('nav.collections')}
-        className={`relative hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-[#EAECEF] lg:bg-[#F7F7F8] dark:lg:border-white/[0.08] dark:lg:bg-[#0F0F12] transition-[width] ${SMOOTH_EASE} ${
-          collapsed ? 'lg:w-[84px]' : 'lg:w-64'
-        }`}
+        className={`relative hidden lg:flex lg:shrink-0 lg:flex-col lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-[#EAECEF] lg:bg-[#F7F7F8] dark:lg:border-white/[0.08] dark:lg:bg-[#0F0F12] transition-[width] ${SMOOTH_EASE} ${collapsed ? 'lg:w-[84px]' : 'lg:w-64'
+          }`}
       >
         <button
           type="button"
@@ -267,23 +258,20 @@ export function PublicLayout() {
           className="absolute -right-3 top-6 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-[#111827] text-white shadow-xs transition-transform duration-150 hover:scale-105 active:scale-95 dark:bg-[#F4F4F5] dark:text-[#0B0B0D] cursor-pointer"
         >
           <ChevronLeft
-            className={`h-3.5 w-3.5 transition-transform ${SMOOTH_EASE} ${
-              collapsed ? 'rotate-180' : 'rotate-0'
-            }`}
+            className={`h-3.5 w-3.5 transition-transform ${SMOOTH_EASE} ${collapsed ? 'rotate-180' : 'rotate-0'
+              }`}
             strokeWidth={2}
             aria-hidden="true"
           />
         </button>
 
         <div
-          className={`pt-5 pb-3 transition-[padding] ${SMOOTH_EASE} ${
-            collapsed ? 'px-2 space-y-4' : 'px-4 space-y-4'
-          }`}
+          className={`pt-5 pb-3 transition-[padding] ${SMOOTH_EASE} ${collapsed ? 'px-2 space-y-4' : 'px-4 space-y-4'
+            }`}
         >
           <div
-            className={`flex h-9 items-center overflow-hidden transition-[padding] ${SMOOTH_EASE} ${
-              collapsed ? 'justify-center px-0' : 'justify-start px-2'
-            }`}
+            className={`flex h-9 items-center overflow-hidden transition-[padding] ${SMOOTH_EASE} ${collapsed ? 'justify-center px-0' : 'justify-start px-2'
+              }`}
           >
             <Link to="/" className="inline-flex items-center justify-center min-w-0">
               <BrandLogo storeName={store.store_name} size={collapsed ? 'xs' : 'sm'} />
@@ -295,9 +283,8 @@ export function PublicLayout() {
 
         <nav
           aria-label={t('nav.home')}
-          className={`flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-4 transition-[padding] ${SMOOTH_EASE} ${
-            collapsed ? 'px-2' : 'px-4'
-          }`}
+          className={`flex-1 overflow-y-auto overflow-x-hidden pt-3 pb-4 transition-[padding] ${SMOOTH_EASE} ${collapsed ? 'px-2' : 'px-4'
+            }`}
         >
           {renderPrimaryNav(collapsed)}
         </nav>
@@ -350,9 +337,8 @@ export function PublicLayout() {
 
         {/* Minimalist Footer with Centered Slogan */}
         <footer
-          className={`border-t border-[#EAE8E3] bg-[#FAF9F7] dark:border-white/[0.08] dark:bg-[#0B0B0D] ${
-            isProductDetail ? '' : 'pb-20 lg:pb-0'
-          }`}
+          className={`border-t border-[#EAE8E3] bg-[#FAF9F7] dark:border-white/[0.08] dark:bg-[#0B0B0D] ${isProductDetail ? '' : 'pb-20 lg:pb-0'
+            }`}
         >
           <div className="mx-auto flex max-w-4xl flex-col items-center px-4 py-10 text-center sm:px-6">
             <Link to="/" className="inline-flex items-center justify-center">
@@ -434,10 +420,9 @@ export function PublicLayout() {
                 to={to}
                 end={end}
                 className={({ isActive }) =>
-                  `flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] px-1 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${
-                    isActive
-                      ? 'bg-[#EFECE6]/90 text-[#18181B] dark:bg-white/[0.09] dark:text-[#F4F4F5]'
-                      : 'text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]'
+                  `flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] px-1 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${isActive
+                    ? 'bg-[#EFECE6]/90 text-[#18181B] dark:bg-white/[0.09] dark:text-[#F4F4F5]'
+                    : 'text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]'
                   }`
                 }
               >
@@ -460,10 +445,9 @@ export function PublicLayout() {
               to={user ? '/account' : '/login'}
               aria-label={user ? t('nav.profileNamed', { name: displayName }) : t('nav.loginOrRegister')}
               className={({ isActive }) =>
-                `relative flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] px-1 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${
-                  isActive
-                    ? 'bg-[#EFECE6]/90 text-[#18181B] dark:bg-white/[0.09] dark:text-[#F4F4F5]'
-                    : 'text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]'
+                `relative flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] px-1 transition-[background-color,color,transform] duration-150 active:scale-[0.96] ${isActive
+                  ? 'bg-[#EFECE6]/90 text-[#18181B] dark:bg-white/[0.09] dark:text-[#F4F4F5]'
+                  : 'text-[#71717A] hover:text-[#18181B] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]'
                 }`
               }
             >
@@ -486,11 +470,10 @@ export function PublicLayout() {
                     {user && (
                       <span
                         aria-hidden="true"
-                        className={`absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500 ring-2 ${
-                          isActive
-                            ? 'ring-[#EFECE6] dark:ring-[#1E1E24]'
-                            : 'ring-white dark:ring-[#0F0F12]'
-                        }`}
+                        className={`absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500 ring-2 ${isActive
+                          ? 'ring-[#EFECE6] dark:ring-[#1E1E24]'
+                          : 'ring-white dark:ring-[#0F0F12]'
+                          }`}
                       />
                     )}
                   </span>

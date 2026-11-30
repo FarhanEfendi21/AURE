@@ -1,13 +1,31 @@
+import { useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Loader2, ShieldAlert } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/features/auth/auth-context';
 import { useLanguage } from '@/hooks/language-context';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/Dialog';
 
 export function ProtectedAdminRoute() {
   const { session, isAdmin, isLoading, mfaRequired, signOut } = useAuth();
   const { t } = useLanguage();
   const location = useLocation();
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setLoggingOut(true);
+    try {
+      await signOut();
+      setSignOutConfirmOpen(false);
+      toast.success(t('account.signedOut'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('common.retry'));
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -38,7 +56,7 @@ export function ProtectedAdminRoute() {
           </h1>
           <p className="text-sm text-[#6B6B73] dark:text-[#A1A1AA]">{t('admin.accessDeniedBody')}</p>
           <div className="flex justify-center gap-3 pt-2">
-            <Button variant="secondary" onClick={() => void signOut()}>
+            <Button variant="secondary" disabled={loggingOut} onClick={() => setSignOutConfirmOpen(true)}>
               {t('account.signOut')}
             </Button>
             <a
@@ -49,6 +67,19 @@ export function ProtectedAdminRoute() {
             </a>
           </div>
         </div>
+
+        <ConfirmDialog
+          open={signOutConfirmOpen}
+          onClose={() => {
+            if (!loggingOut) setSignOutConfirmOpen(false);
+          }}
+          onConfirm={() => void handleSignOut()}
+          title={t('account.signOutConfirmTitle')}
+          description={t('account.signOutConfirmBody')}
+          confirmLabel={t('account.signOutConfirmAction')}
+          variant="danger"
+          isLoading={loggingOut}
+        />
       </div>
     );
   }

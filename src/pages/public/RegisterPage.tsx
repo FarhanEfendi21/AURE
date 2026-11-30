@@ -32,7 +32,8 @@ export function RegisterPage() {
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectPath = getSafeRedirectPath(searchParams.get('redirect'), '/');
+  const safeRedirect = getSafeRedirectPath(searchParams.get('redirect'), '/');
+  const redirectPath = safeRedirect === '/account' ? '/' : safeRedirect;
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);

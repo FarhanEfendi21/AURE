@@ -19,6 +19,7 @@ import { useLanguage } from '@/hooks/language-context';
 import { useStoreSettings } from '@/hooks/useStoreData';
 import { DEFAULT_STORE_SETTINGS } from '@/services/store-settings.service';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { ConfirmDialog } from '@/components/ui/Dialog';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import type { TranslationKey } from '@/lib/i18n/translations';
@@ -39,6 +40,7 @@ const NAV_ITEMS: Array<{
 
 export function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const { isDark, toggleTheme } = useTheme();
   const { user, profile, signOut } = useAuth();
@@ -57,6 +59,7 @@ export function AdminLayout() {
     setLoggingOut(true);
     try {
       await signOut();
+      setSignOutConfirmOpen(false);
       toast.success(t('account.signedOut'));
       navigate('/admin/login', { replace: true });
     } catch (err) {
@@ -176,7 +179,7 @@ export function AdminLayout() {
           <button
             type="button"
             disabled={loggingOut}
-            onClick={() => void handleLogout()}
+            onClick={() => setSignOutConfirmOpen(true)}
             aria-label={loggingOut ? t('account.signingOut') : t('admin.signOut')}
             title={loggingOut ? t('account.signingOut') : t('admin.signOut')}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-red-600 transition-colors duration-150 hover:border-red-200 hover:bg-red-50 disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#16161B] dark:text-red-400 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 cursor-pointer"
@@ -311,7 +314,7 @@ export function AdminLayout() {
           <button
             type="button"
             disabled={loggingOut}
-            onClick={() => void handleLogout()}
+            onClick={() => setSignOutConfirmOpen(true)}
             aria-label={loggingOut ? t('account.signingOut') : t('admin.signOut')}
             title={loggingOut ? t('account.signingOut') : t('admin.signOut')}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-red-600 transition-colors duration-150 hover:border-red-200 hover:bg-red-50 disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#16161B] dark:text-red-400 dark:hover:border-red-900/60 dark:hover:bg-red-950/40 cursor-pointer"
@@ -370,6 +373,19 @@ export function AdminLayout() {
           ))}
         </div>
       </nav>
+
+      <ConfirmDialog
+        open={signOutConfirmOpen}
+        onClose={() => {
+          if (!loggingOut) setSignOutConfirmOpen(false);
+        }}
+        onConfirm={() => void handleLogout()}
+        title={t('account.signOutConfirmTitle')}
+        description={t('account.signOutConfirmBody')}
+        confirmLabel={t('account.signOutConfirmAction')}
+        variant="danger"
+        isLoading={loggingOut}
+      />
     </div>
   );
 }

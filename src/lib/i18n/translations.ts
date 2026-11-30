@@ -306,6 +306,10 @@ export const idMessages = {
   'account.signOut': 'Keluar akun',
   'account.signingOut': 'Keluar…',
   'account.signedOut': 'Anda telah keluar dari akun.',
+  'account.signOutConfirmTitle': 'Keluar dari akun?',
+  'account.signOutConfirmBody':
+    'Sesi Anda di perangkat ini akan diakhiri. Anda perlu masuk kembali untuk melanjutkan akses akun.',
+  'account.signOutConfirmAction': 'Ya, keluar',
 
   // Admin Navigation & Core Screens
   'admin.dashboard': 'Dashboard',
@@ -809,6 +813,10 @@ export const enMessages: Record<TranslationKey, string> = {
   'account.signOut': 'Sign out',
   'account.signingOut': 'Signing out…',
   'account.signedOut': 'You have been signed out.',
+  'account.signOutConfirmTitle': 'Sign out of your account?',
+  'account.signOutConfirmBody':
+    'Your session on this device will end. You will need to sign in again to access your account.',
+  'account.signOutConfirmAction': 'Yes, sign out',
 
   // Admin Navigation & Core Screens
   'admin.dashboard': 'Dashboard',

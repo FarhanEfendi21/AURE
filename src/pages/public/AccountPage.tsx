@@ -23,6 +23,7 @@ import { updateMyAvatarSeed, updateMyProfile } from '@/services/auth.service';
 import { formatDateJakarta } from '@/lib/formatters';
 import { customerProfileSchema, type CustomerProfileValues } from '@/lib/validators/schemas';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/Dialog';
 import { FieldWrapper, Input } from '@/components/ui/Input';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { createRandomAvatarSeed, getUserAvatarSeed } from '@/lib/avatar-seed';
@@ -35,6 +36,7 @@ export function AccountPage() {
   const { data: settings } = useStoreSettings();
   const store = settings ?? DEFAULT_STORE_SETTINGS;
   const [nameDropdownOpen, setNameDropdownOpen] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [optimisticAvatarSeed, setOptimisticAvatarSeed] = useState<string | null>(null);
   const [savingAvatar, setSavingAvatar] = useState(false);
@@ -74,7 +76,7 @@ export function AccountPage() {
   }
 
   if (!session || !user) {
-    return <Navigate to="/login?redirect=/account" replace />;
+    return <Navigate to={loggingOut ? '/' : '/login'} replace />;
   }
 
   const toggleNameDropdown = () => {
@@ -102,11 +104,11 @@ export function AccountPage() {
     setLoggingOut(true);
     try {
       await signOut();
+      setSignOutConfirmOpen(false);
       toast.success(t('account.signedOut'));
       navigate('/', { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('common.retry'));
-    } finally {
       setLoggingOut(false);
     }
   };
@@ -222,9 +224,8 @@ export function AccountPage() {
                 {fallbackName}
               </span>
               <ChevronDown
-                className={`h-4 w-4 shrink-0 text-[#9C9A94] dark:text-[#71717A] transition-transform duration-200 ${
-                  nameDropdownOpen ? 'rotate-180' : ''
-                }`}
+                className={`h-4 w-4 shrink-0 text-[#9C9A94] dark:text-[#71717A] transition-transform duration-200 ${nameDropdownOpen ? 'rotate-180' : ''
+                  }`}
                 strokeWidth={1.5}
                 aria-hidden="true"
               />
@@ -235,9 +236,8 @@ export function AccountPage() {
             id="change-name-panel"
             aria-hidden={!nameDropdownOpen}
             inert={!nameDropdownOpen ? true : undefined}
-            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-              nameDropdownOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-            }`}
+            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${nameDropdownOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+              }`}
           >
             <div className="overflow-hidden">
               <form
@@ -318,7 +318,7 @@ export function AccountPage() {
         <button
           type="button"
           disabled={loggingOut}
-          onClick={() => void handleSignOut()}
+          onClick={() => setSignOutConfirmOpen(true)}
           className="flex w-full items-center justify-between gap-4 px-5 py-4 sm:px-6 text-sm font-medium text-red-600 transition-colors hover:bg-red-50/60 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/25 cursor-pointer"
         >
           <span className="inline-flex items-center gap-3">
@@ -331,6 +331,19 @@ export function AccountPage() {
           </span>
         </button>
       </div>
+
+      <ConfirmDialog
+        open={signOutConfirmOpen}
+        onClose={() => {
+          if (!loggingOut) setSignOutConfirmOpen(false);
+        }}
+        onConfirm={() => void handleSignOut()}
+        title={t('account.signOutConfirmTitle')}
+        description={t('account.signOutConfirmBody')}
+        confirmLabel={t('account.signOutConfirmAction')}
+        variant="danger"
+        isLoading={loggingOut}
+      />
     </div>
   );
 }

@@ -32,7 +32,7 @@ AURE menggunakan **Supabase Auth** untuk dua jenis pengguna dalam satu sistem se
 
 ### 2. Masuk & Lupa Sandi (`/login` — `LoginPage.tsx`)
 - Mendukung mode **Login** (`signInCustomer`, validasi `loginSchema`) dan mode **Reset Sandi** (`requestCustomerPasswordReset`, redirect ke `<origin>/reset-password`).
-- Mempertahankan parameter `?redirect=...` yang sudah disanitasi via `getSafeRedirectPath`.
+- Setelah login berhasil, pengguna diarahkan langsung ke Beranda (`/`) sebagai tujuan baku (termasuk bila sebelumnya berasal dari tautan tamu atau `/account`), sambil tetap mempertahankan parameter `?redirect=...` kontekstual yang disanitasi via `getSafeRedirectPath` (seperti kembali ke `/products/:slug` atau `/contact` untuk melanjutkan pemesanan WhatsApp).
 
 ### 3. Pemulihan / Ubah Sandi (`/reset-password` — `ResetPasswordPage.tsx`)
 - Dapat diakses dari tautan email recovery maupun dari halaman `/account`.
@@ -40,11 +40,11 @@ AURE menggunakan **Supabase Auth** untuk dua jenis pengguna dalam satu sistem se
 - Memperbarui sandi via `updateUserPassword()` (`newPasswordSchema`), lalu mengarahkan ke `/account`.
 
 ### 4. Profil Akun (`/account` — `AccountPage.tsx`)
-- Redirect otomatis ke `/login?redirect=/account` bila belum login.
+- Redirect otomatis ke `/login` bila belum login (dan langsung ke `/` bila baru saja keluar akun).
 - Menampilkan foto profil **DiceBear (`notionists`)** yang dirender lazy (`src/components/ui/UserAvatar.tsx` & `src/lib/avatar-generator.ts`, 100% offline-safe dengan tombol *Acak foto profil* yang menyimpan `avatar_seed` ke `user_metadata` via `updateMyAvatarSeed` tanpa migrasi SQL), nama tampilan (fallback berurutan: `profile.full_name` → `user_metadata.full_name` → prefix email), serta email dan tanggal bergabung (zona WIB) yang bertumpuk responsif di layar mobile tanpa terpotong.
 - Jika `isAdmin === true`, tampil banner pintasan *Buka Panel Admin* (`/admin`).
 - **Ubah Nama:** Dropdown akordeon dengan verifikasi ganda (`full_name` + `confirm_full_name` via `customerProfileSchema`), memperbarui tabel `public.profiles` sekaligus menyinkronkan `auth.updateUser({ data })`.
-- Menyediakan tautan *Ubah kata sandi* (`/reset-password`) dan tombol *Keluar akun*.
+- Menyediakan tautan *Ubah kata sandi* (`/reset-password`) dan tombol *Keluar akun* dengan modal konfirmasi (`ConfirmDialog` — juga dipasang pada tombol keluar di `AdminLayout` dan `ProtectedAdminRoute`).
 
 ## Alur Autentikasi Admin
 

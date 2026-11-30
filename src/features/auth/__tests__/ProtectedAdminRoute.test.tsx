@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ProtectedAdminRoute } from '@/features/auth/ProtectedAdminRoute';
 import * as AuthModule from '@/features/auth/auth-context';
@@ -44,14 +45,24 @@ describe('ProtectedAdminRoute', () => {
     expect(screen.getByText('Halaman Login Admin')).toBeInTheDocument();
   });
 
-  it('blocks authenticated non-admin user safely (AT-07)', () => {
+  it('blocks authenticated non-admin user safely and confirms sign out via modal (AT-07)', async () => {
+    const signOut = vi.fn().mockResolvedValue(undefined);
     renderWithAuth({
       session: { user: { id: 'u-non-admin' } } as Session,
       isAdmin: false,
       isLoading: false,
+      signOut,
     });
     expect(screen.getByText(/Akses admin ditolak/i)).toBeInTheDocument();
     expect(screen.queryByText('Konten Rahasia Admin')).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Keluar akun/i }));
+    expect(screen.getByRole('dialog', { name: /Keluar dari akun\?/i })).toBeInTheDocument();
+    expect(signOut).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Ya, keluar/i }));
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 
   it('renders admin content for verified admin (AT-08)', () => {

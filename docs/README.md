@@ -16,6 +16,7 @@ Dokumentasi teknis per fitur untuk **AURE — CURATED PRELOVED GOODS** (PWA kata
 | [Tahap 1 — Performa & UX Beranda](./stage-1-homepage-performance-and-ux.md) | Optimasi code-splitting (`index.js` -73.5%), lazy route, perbaikan scroll & fallback WebGL2 `CircularGallery`, serta penyelarasan skeleton |
 | [Tahap 2 — Data & Interaksi Inti](./stage-2-data-and-core-interactions.md) | Eliminasi waterfall PostgREST `categorySlug`, `placeholderData` instan detail/kategori, swipe + lightbox zoom 2x `ProductGallery`, serta debounce & URL sync `AdminProductsPage` |
 | [Tahap 3 — Polish Form & Aksesibilitas](./stage-3-form-polish-and-a11y.md) | Eliminasi re-render `watch()` form admin, live readout Rupiah & wheel guard, SPA `useBlocker` unsaved changes, focus trap `ModalDialog`, dark mode `ErrorBoundary`, serta i18n `ID`/`EN` penuh di Admin |
+| [Rekap Keamanan — Paket 1, 2 & 3](./security-packages-1-to-3.md) | Hardening CSP/HSTS tanpa `'unsafe-inline'`, pembersihan EXIF, proteksi kolom WA & `private.audit_logs`, Cloudflare Turnstile CAPTCHA, anti-enumerasi, serta Admin TOTP 2FA (`aal2`) |
 
 ## Dokumen Referensi & Spesifikasi
 

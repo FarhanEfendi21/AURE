@@ -39,7 +39,8 @@ export function LoginPage() {
   const locationState = location.state as { from?: string; email?: string } | null;
   const registeredParam = searchParams.get('registered') === '1';
   const rawRedirect = searchParams.get('redirect') ?? locationState?.from ?? '/';
-  const redirectPath = getSafeRedirectPath(rawRedirect, '/');
+  const safeRedirect = getSafeRedirectPath(rawRedirect, '/');
+  const redirectPath = safeRedirect === '/account' ? '/' : safeRedirect;
 
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);

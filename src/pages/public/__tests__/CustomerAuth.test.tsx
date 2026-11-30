@@ -222,4 +222,70 @@ describe('Customer Auth Logic & UI', () => {
     const updatedImg = await screen.findByRole('img', { name: 'Foto profil Farhan' });
     expect(updatedImg.getAttribute('src')).not.toBe(initialSrc);
   });
+
+  it('redirects customer straight to homepage after login even if redirect=/account is present', async () => {
+    const signInCustomer = vi.fn().mockResolvedValue(undefined);
+
+    vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      session: null,
+      user: null,
+      profile: null,
+      isAdmin: false,
+      isLoading: false,
+      isUnauthorizedUser: false,
+      signIn: vi.fn(),
+      signInCustomer,
+      signOut: vi.fn(),
+      refreshProfile: vi.fn(),
+    });
+
+    const user = userEvent.setup();
+    renderInApp('/login?redirect=/account');
+
+    await user.type(screen.getByLabelText(/Email/i), 'nadia@example.com');
+    await user.type(screen.getByLabelText(/^Kata sandi/i), 'Password123');
+    await user.click(screen.getByRole('button', { name: 'Masuk' }));
+
+    expect(signInCustomer).toHaveBeenCalledWith('nadia@example.com', 'Password123', undefined);
+    expect(await screen.findByText('Beranda')).toBeInTheDocument();
+  });
+
+  it('requires modal confirmation before signing out on AccountPage', async () => {
+    const signOut = vi.fn().mockResolvedValue(undefined);
+
+    vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      session: { access_token: 'tok', user: { id: 'user-1' } } as never,
+      user: {
+        id: 'user-1',
+        email: 'farhan@example.com',
+        created_at: '2026-11-26T00:00:00Z',
+        user_metadata: { full_name: 'Farhan' },
+      } as never,
+      profile: null,
+      isAdmin: false,
+      isLoading: false,
+      isUnauthorizedUser: false,
+      signIn: vi.fn(),
+      signInCustomer: vi.fn(),
+      signOut,
+      refreshProfile: vi.fn().mockResolvedValue(undefined),
+    });
+
+    const user = userEvent.setup();
+    renderInApp('/account');
+
+    await user.click(screen.getByRole('button', { name: /Keluar akun/i }));
+    expect(screen.getByRole('dialog', { name: /Keluar dari akun\?/i })).toBeInTheDocument();
+    expect(signOut).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Batal/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(signOut).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Keluar akun/i }));
+    await user.click(screen.getByRole('button', { name: /Ya, keluar/i }));
+
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Beranda')).toBeInTheDocument();
+  });
 });

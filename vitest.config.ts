@@ -9,6 +9,9 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    env: {
+      VITE_TURNSTILE_SITE_KEY: '',
+    },
     include: ['src/**/*.test.{ts,tsx}', 'api/**/*.test.ts'],
   },
   resolve: {
