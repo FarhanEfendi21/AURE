@@ -44,20 +44,28 @@ export async function checkAdminRequiresMfa(): Promise<{
     return { required: false, factorId: null };
   }
 
-  const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  const needsStepUp =
-    Boolean(rpcRequired) ||
-    (aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2');
+  let needsStepUp = !rpcErr && rpcRequired === true;
+  if (rpcErr) {
+    const adminOk = await checkIsAdmin();
+    if (!adminOk) {
+      return { required: false, factorId: null };
+    }
+    const { data: aalData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    needsStepUp = aalData?.nextLevel === 'aal2' && aalData?.currentLevel !== 'aal2';
+  }
 
   if (!needsStepUp) {
     return { required: false, factorId: null };
   }
 
   const { data: factorsData } = await supabase.auth.mfa.listFactors();
-  const verifiedTotp = factorsData?.totp?.find((f) => f.status === 'verified') ?? null;
+  const verifiedTotp =
+    factorsData?.totp?.find((f) => f.status === 'verified') ??
+    factorsData?.all?.find((f) => f.factor_type === 'totp' && f.status === 'verified') ??
+    null;
 
   if (!verifiedTotp) {
-    return { required: false, factorId: null };
+    return { required: !rpcErr && rpcRequired === true, factorId: null };
   }
 
   return { required: true, factorId: verifiedTotp.id };

@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </span>
             </Button>
             <a
-              href="/"
+              href="/home"
               className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#EAE8E3] bg-white px-5 text-sm font-medium text-[#18181B] hover:bg-[#FAF9F7] dark:border-white/[0.1] dark:bg-[#141418] dark:text-[#F4F4F5] dark:hover:bg-[#1C1C22] transition-colors"
             >
               {translate(locale, 'error.backHome')}

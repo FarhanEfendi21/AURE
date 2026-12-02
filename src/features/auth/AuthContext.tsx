@@ -186,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAdmin(adminOk);
     setMfaRequired(mfaState.required);
     setMfaFactorId(mfaState.factorId);
+    setIsUnauthorizedUser(!adminOk && !mfaState.required);
   }, [session?.user]);
 
   const signOut = useCallback(async () => {

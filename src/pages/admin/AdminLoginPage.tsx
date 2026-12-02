@@ -159,7 +159,7 @@ export function AdminLoginPage() {
       footer={
         !resetMode && !showMfaStep ? (
           <Link
-            to="/"
+            to="/home"
             className="text-sm text-[#667085] transition-colors hover:text-[#111827] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]"
           >
             {t('admin.backToStorefront')}

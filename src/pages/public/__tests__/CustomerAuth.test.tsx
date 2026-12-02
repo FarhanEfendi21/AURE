@@ -31,7 +31,8 @@ function renderInApp(initialEntry: string) {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/account" element={<AccountPage />} />
-          <Route path="/" element={<div>Beranda</div>} />
+          <Route path="/home" element={<div>Beranda</div>} />
+          <Route path="/" element={<div>Landing</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,

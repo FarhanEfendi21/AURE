@@ -32,7 +32,7 @@ export function PublicLayout() {
   const isProductDetail = Boolean(useMatch('/products/:slug'));
   const { isDark, toggleTheme } = useTheme();
   const { t } = useLanguage();
-  const { user, profile, isAdmin, isLoading: authLoading } = useAuth();
+  const { user, profile, isAdmin, mfaRequired, isLoading: authLoading } = useAuth();
   const { data: settings } = useStoreSettings();
   const store = settings ?? DEFAULT_STORE_SETTINGS;
 
@@ -43,7 +43,8 @@ export function PublicLayout() {
     t('role.member')
     : t('role.guest');
 
-  const roleLabel = isAdmin ? t('role.admin') : user ? t('role.member') : t('role.visitor');
+  const roleLabel =
+    isAdmin || mfaRequired ? t('role.admin') : user ? t('role.member') : t('role.visitor');
 
   const iconBtnClass =
     'relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[#E5E7EB] bg-white text-[#111827] transition-colors duration-150 hover:bg-[#F3F4F6] hover:border-[#D1D5DB] dark:border-white/[0.08] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:bg-[#1E1E24] dark:hover:border-white/20 cursor-pointer';
@@ -68,7 +69,7 @@ export function PublicLayout() {
   const renderPrimaryNav = (isCompact: boolean, onNavigate?: () => void) => (
     <div className="space-y-1.5">
       <NavLink
-        to="/"
+        to="/home"
         end
         onClick={onNavigate}
         title={isCompact ? t('nav.home') : undefined}
@@ -410,7 +411,7 @@ export function PublicLayout() {
         >
           <div className="mx-auto flex h-16 max-w-lg items-center justify-around gap-1 px-2">
             {[
-              { to: '/', label: t('nav.home'), icon: Home, end: true },
+              { to: '/home', label: t('nav.home'), icon: Home, end: true },
               { to: '/products', label: t('nav.collections'), icon: LayoutGrid, end: false },
               { to: '/about', label: t('nav.about'), icon: Info, end: true },
               { to: '/contact', label: t('nav.contact'), icon: Mail, end: true },

@@ -13,6 +13,11 @@
   --color-border-hairline: #E5E7EB;
   --color-whatsapp: #15803D;
   --color-whatsapp-hover: #166534;
+
+  --animate-editorial-reveal: editorial-reveal 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-card-rise: card-rise 0.82s cubic-bezier(0.22, 1.12, 0.36, 1) both;
+  --animate-scroll-cue: scroll-cue 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-sparkle-drift: sparkle-drift 14s linear infinite;
 }
 
 @layer base {
@@ -99,6 +104,61 @@
 
 .animate-fade-up {
   animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes editorial-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.32em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes card-rise {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes sparkle-drift {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

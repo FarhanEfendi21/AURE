@@ -38,9 +38,9 @@ export function LoginPage() {
 
   const locationState = location.state as { from?: string; email?: string } | null;
   const registeredParam = searchParams.get('registered') === '1';
-  const rawRedirect = searchParams.get('redirect') ?? locationState?.from ?? '/';
-  const safeRedirect = getSafeRedirectPath(rawRedirect, '/');
-  const redirectPath = safeRedirect === '/account' ? '/' : safeRedirect;
+  const rawRedirect = searchParams.get('redirect') ?? locationState?.from ?? '/home';
+  const safeRedirect = getSafeRedirectPath(rawRedirect, '/home');
+  const redirectPath = safeRedirect === '/account' || safeRedirect === '/' ? '/home' : safeRedirect;
 
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -109,7 +109,7 @@ export function LoginPage() {
             {t('auth.noAccount')}{' '}
             <Link
               to={
-                redirectPath !== '/'
+                redirectPath !== '/home'
                   ? `/register?redirect=${encodeURIComponent(redirectPath)}`
                   : '/register'
               }

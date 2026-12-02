@@ -110,7 +110,7 @@ export function CategoryPage() {
         aria-label="Breadcrumb"
         className="mb-4 flex items-center gap-1.5 text-xs text-[#667085] dark:text-[#A1A1AA]"
       >
-        <Link to="/" className="hover:text-[#111827] dark:hover:text-[#F4F4F5]">
+        <Link to="/home" className="hover:text-[#111827] dark:hover:text-[#F4F4F5]">
           {t('nav.home')}
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

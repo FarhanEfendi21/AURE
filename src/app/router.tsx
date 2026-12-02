@@ -1,12 +1,15 @@
 import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
-import { HomePage } from '@/pages/public/HomePage';
+import { LandingPage } from '@/pages/public/LandingPage';
 import { ProtectedAdminRoute } from '@/features/auth/ProtectedAdminRoute';
 import { AdminSuspense } from '@/app/AdminSuspense';
 import { PageSuspense } from '@/app/PageSuspense';
 
-// Lazy-load secondary public & auth routes so initial storefront entry stays lean
+// Lazy-load storefront & auth routes so initial landing entry stays lean
+const HomePage = lazy(() =>
+  import('@/pages/public/HomePage').then((m) => ({ default: m.HomePage })),
+);
 const CatalogPage = lazy(() =>
   import('@/pages/public/CatalogPage').then((m) => ({ default: m.CatalogPage })),
 );
@@ -67,9 +70,19 @@ const AdminSettingsPage = lazy(() =>
 export const router = createBrowserRouter([
   {
     path: '/',
+    element: <LandingPage />,
+  },
+  {
     element: <PublicLayout />,
     children: [
-      { index: true, element: <HomePage /> },
+      {
+        path: 'home',
+        element: (
+          <PageSuspense>
+            <HomePage />
+          </PageSuspense>
+        ),
+      },
       {
         path: 'products',
         element: (

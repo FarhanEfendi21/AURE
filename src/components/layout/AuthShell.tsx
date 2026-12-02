@@ -28,7 +28,7 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
     <div className="flex min-h-dvh flex-col bg-white text-[#111827] dark:bg-[#0B0B0D] dark:text-[#F4F4F5]">
       <header className="flex h-16 items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
-          to="/"
+          to="/home"
           className="inline-flex items-center gap-1.5 text-sm text-[#667085] transition-colors hover:text-[#111827] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />

@@ -49,7 +49,7 @@ export function HomePage() {
   useDocumentMeta({
     title: `${store.store_name} — CURATED PRELOVED GOODS`,
     description: store.short_description,
-    canonicalPath: '/',
+    canonicalPath: '/home',
   });
 
   const { data: categories = [], isLoading: categoriesLoading } = usePublicCategories();

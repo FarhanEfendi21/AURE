@@ -30,7 +30,8 @@ import { createRandomAvatarSeed, getUserAvatarSeed } from '@/lib/avatar-seed';
 
 export function AccountPage() {
   const { locale, t } = useLanguage();
-  const { session, user, profile, isAdmin, isLoading, signOut, refreshProfile } = useAuth();
+  const { session, user, profile, isAdmin, mfaRequired, isLoading, signOut, refreshProfile } =
+    useAuth();
   const isOnline = useOnlineStatus();
   const navigate = useNavigate();
   const { data: settings } = useStoreSettings();
@@ -76,7 +77,7 @@ export function AccountPage() {
   }
 
   if (!session || !user) {
-    return <Navigate to={loggingOut ? '/' : '/login'} replace />;
+    return <Navigate to={loggingOut ? '/home' : '/login'} replace />;
   }
 
   const toggleNameDropdown = () => {
@@ -106,7 +107,7 @@ export function AccountPage() {
       await signOut();
       setSignOutConfirmOpen(false);
       toast.success(t('account.signedOut'));
-      navigate('/', { replace: true });
+      navigate('/home', { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('common.retry'));
       setLoggingOut(false);
@@ -182,7 +183,7 @@ export function AccountPage() {
       </header>
 
       <div className="overflow-hidden rounded-[14px] border border-[#EAE8E3] bg-white divide-y divide-[#EAE8E3] dark:border-white/[0.08] dark:bg-[#141418] dark:divide-white/[0.08]">
-        {isAdmin && (
+        {(isAdmin || mfaRequired) && (
           <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF9F7]/70 px-5 py-4 sm:px-6 dark:bg-white/[0.02]">
             <div className="flex items-center gap-2.5 text-sm">
               <ShieldCheck
@@ -191,14 +192,14 @@ export function AccountPage() {
                 aria-hidden="true"
               />
               <span className="font-medium text-[#18181B] dark:text-[#F4F4F5]">
-                {t('account.adminBanner')}
+                {isAdmin ? t('account.adminBanner') : t('account.adminBannerMfa')}
               </span>
             </div>
             <Link
               to="/admin"
               className="inline-flex h-9 items-center rounded-[8px] bg-[#18181B] px-3.5 text-xs font-medium text-white transition-colors hover:bg-[#27272A] dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white"
             >
-              {t('account.openAdmin')}
+              {isAdmin ? t('account.openAdmin') : t('account.verifyAdmin')}
             </Link>
           </div>
         )}

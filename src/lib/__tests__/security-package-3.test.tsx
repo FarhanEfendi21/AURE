@@ -11,6 +11,7 @@ import { ProtectedAdminRoute } from '@/features/auth/ProtectedAdminRoute';
 import { LanguageProvider, LANGUAGE_STORAGE_KEY } from '@/hooks/LanguageProvider';
 import { ThemeProvider } from '@/hooks/ThemeProvider';
 import { AdminLoginPage } from '@/pages/admin/AdminLoginPage';
+import { AccountPage } from '@/pages/public/AccountPage';
 import * as AuthService from '@/services/auth.service';
 import { mapSupabaseError } from '@/services/error-mapper';
 import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
@@ -182,6 +183,55 @@ describe('Security Package 3 — Turnstile CAPTCHA, Anti-Enumeration, and Admin 
     );
 
     expect(screen.getByText('Step-Up 2FA Admin')).toBeInTheDocument();
+    expect(screen.queryByText(/Akses admin ditolak/i)).not.toBeInTheDocument();
+  });
+
+  it('keeps Admin Panel banner visible on AccountPage for aal1 admin requiring 2FA and routes to TOTP step-up', async () => {
+    vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+      session: { access_token: 'tok', user: { id: 'admin-1' } } as unknown as Session,
+      user: {
+        id: 'admin-1',
+        email: 'admin@aure.id',
+        created_at: '2026-11-26T00:00:00Z',
+        user_metadata: { full_name: 'Admin AURE' },
+      } as unknown as Session['user'],
+      profile: null,
+      isAdmin: false,
+      isLoading: false,
+      isUnauthorizedUser: false,
+      mfaRequired: true,
+      mfaFactorId: 'factor-totp-1',
+      signIn: vi.fn(),
+      signInCustomer: vi.fn(),
+      signOut: vi.fn(),
+      refreshProfile: vi.fn(),
+    });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+
+    render(
+      <LanguageProvider>
+        <ThemeProvider>
+          <QueryClientProvider client={qc}>
+            <MemoryRouter initialEntries={['/account']}>
+              <Routes>
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/admin/login" element={<AdminLoginPage />} />
+                <Route path="/admin" element={<ProtectedAdminRoute />}>
+                  <Route index element={<div>Dashboard Admin</div>} />
+                </Route>
+              </Routes>
+            </MemoryRouter>
+          </QueryClientProvider>
+        </ThemeProvider>
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByText(/verifikasi 2FA untuk membuka panel/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: /Verifikasi 2FA & Buka Panel/i }));
+
+    expect(await screen.findByLabelText(/Kode Autentikator/i)).toBeInTheDocument();
     expect(screen.queryByText(/Akses admin ditolak/i)).not.toBeInTheDocument();
   });
 

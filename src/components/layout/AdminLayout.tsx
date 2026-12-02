@@ -149,7 +149,7 @@ export function AdminLayout() {
         <div className="overflow-hidden">
           <div className="px-5 pt-4 pb-3 space-y-2">
             <Link
-              to="/"
+              to="/home"
               tabIndex={isCompact ? -1 : undefined}
               onClick={onNavigate}
               className="flex items-center gap-2 py-0.5 text-xs font-medium text-[#4B5563] hover:text-[#111827] dark:text-[#A1A1AA] dark:hover:text-[#F4F4F5] transition-colors"
@@ -188,7 +188,7 @@ export function AdminLayout() {
           </button>
           {isCompact && (
             <Link
-              to="/"
+              to="/home"
               onClick={onNavigate}
               aria-label={t('admin.viewStorefront')}
               title={t('admin.viewStorefront')}
@@ -290,7 +290,7 @@ export function AdminLayout() {
         <div className="flex items-center gap-2 shrink-0">
           <LanguageSwitch />
           <Link
-            to="/"
+            to="/home"
             aria-label={t('admin.viewStorefront')}
             title={t('admin.viewStorefront')}
             className={iconBtnClass}

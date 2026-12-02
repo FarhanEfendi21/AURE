@@ -4,11 +4,12 @@ Storefront publik menyediakan pengalaman belanja editorial untuk menelusuri bara
 
 ## Rute & Layout
 
-Didefinisikan di `src/app/router.tsx` dan dibungkus `src/components/layout/PublicLayout.tsx` (`HomePage` dimuat eager untuk first-paint cepat, sedangkan halaman publik/auth lainnya di-lazy-load via `src/app/PageSuspense.tsx`):
+Didefinisikan di `src/app/router.tsx`: `/` menampilkan `LandingPage` editorial layar penuh secara eager (tanpa sidebar), sedangkan rute storefront dibungkus `src/components/layout/PublicLayout.tsx` dan di-lazy-load via `src/app/PageSuspense.tsx`:
 
 | Rute | Halaman | Keterangan |
 | :--- | :--- | :--- |
-| `/` | `HomePage` | Hero editorial, pencarian cepat, tab kategori, pilihan kurasi, dan carousel `CircularGallery` |
+| `/` | `LandingPage` | Landing page editorial kinetik 4-babak (*hero morph*, 12 kartu produk kipas→roda, portal studio 3D, dan manifesto horizontal gelap) dengan CTA masuk ke `/home` |
+| `/home` | `HomePage` | Beranda storefront: jam lokal realtime, hero editorial, pencarian cepat, tab kategori, pilihan kurasi, dan carousel `CircularGallery` |
 | `/products` | `CatalogPage` | Katalog penuh dengan pencarian, filter kategori & ketersediaan, urutkan, dan pagination |
 | `/products/:slug` | `ProductDetailPage` | Galeri foto, detail kondisi & pengukuran, tombol bagikan, dan CTA WhatsApp |
 | `/categories/:slug` | `CategoryPage` | Daftar produk terfilter untuk satu kategori aktif |

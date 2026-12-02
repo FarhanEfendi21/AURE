@@ -60,7 +60,7 @@ export function ProtectedAdminRoute() {
               {t('account.signOut')}
             </Button>
             <a
-              href="/"
+              href="/home"
               className="inline-flex h-11 items-center justify-center rounded-[10px] bg-[#18181B] px-5 text-sm font-medium text-white hover:bg-[#27272A] dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white transition-colors"
             >
               {t('offlinePage.goHome')}

@@ -32,7 +32,7 @@ export function OfflinePage() {
           </span>
         </Button>
         <Link
-          to="/"
+          to="/home"
           className="inline-flex h-11 items-center justify-center rounded-[10px] border border-[#E5E7EB] px-5 text-sm font-medium text-[#111827] hover:bg-[#F8FAFC] dark:border-white/[0.1] dark:text-[#F4F4F5] dark:hover:bg-[#16161B]"
         >
           {t('offlinePage.goHome')}

@@ -32,8 +32,8 @@ export function RegisterPage() {
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const safeRedirect = getSafeRedirectPath(searchParams.get('redirect'), '/');
-  const redirectPath = safeRedirect === '/account' ? '/' : safeRedirect;
+  const safeRedirect = getSafeRedirectPath(searchParams.get('redirect'), '/home');
+  const redirectPath = safeRedirect === '/account' || safeRedirect === '/' ? '/home' : safeRedirect;
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -78,7 +78,7 @@ export function RegisterPage() {
       await signUpCustomer(values, captchaToken || undefined);
       toast.success(t('auth.accountCreated'));
       const params = new URLSearchParams({ registered: '1' });
-      if (redirectPath !== '/') {
+      if (redirectPath !== '/home') {
         params.set('redirect', redirectPath);
       }
       navigate(`/login?${params.toString()}`, {
@@ -100,7 +100,7 @@ export function RegisterPage() {
           {t('auth.haveAccount')}{' '}
           <Link
             to={
-              redirectPath !== '/'
+              redirectPath !== '/home'
                 ? `/login?redirect=${encodeURIComponent(redirectPath)}`
                 : '/login'
             }
