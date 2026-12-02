@@ -531,7 +531,7 @@ export const idMessages = {
   'landing.procWord7': 'untuk',
   'landing.procWord8': 'kamu',
   'landing.procDesc':
-    'Satu potong, satu cerita — terkurasi rapi, ukuran jelas, dan siap kamu pakai.',
+    'Satu potong, satu cerita: terkurasi rapi, ukuran jelas, dan siap kamu pakai.',
   'landing.procCta': 'Lihat Semua Koleksi',
   'landing.sky1a': 'Bukan',
   'landing.sky1b': 'sekadar',
@@ -571,6 +571,19 @@ export const idMessages = {
     'Masuk ke beranda toko untuk mencari koleksi terbaru, melihat detail ukuran, dan memesan langsung.',
   'landing.finalePrimaryCta': 'Masuk ke Beranda',
   'landing.finaleSignIn': 'Masuk / Daftar',
+  'landing.menuOpen': 'Menu',
+  'landing.menuClose': 'Tutup',
+  'landing.menuLabel': 'Menu navigasi landing',
+  'landing.pauseMotion': 'Jeda animasi',
+  'landing.resumeMotion': 'Putar animasi',
+  'landing.loadingProducts': 'Memuat cuplikan koleksi terbaru…',
+  'landing.loadErrorTitle': 'Gagal memuat cuplikan koleksi',
+  'landing.loadErrorDesc':
+    'Koneksi ke katalog sedang terkendala. Coba muat ulang atau buka halaman koleksi.',
+  'landing.emptyTitle': 'Belum ada koleksi aktif',
+  'landing.emptyDesc':
+    'Koleksi preloved terbaru sedang disiapkan. Buka halaman koleksi atau hubungi penjual untuk info stok.',
+  'landing.specimenStatus': 'Menampilkan {current} dari {total}: {title}',
 } as const;
 
 export type TranslationKey = keyof typeof idMessages;
@@ -1101,7 +1114,7 @@ export const enMessages: Record<TranslationKey, string> = {
   'landing.procWord7': 'just for',
   'landing.procWord8': 'you',
   'landing.procDesc':
-    'One piece, one story — neatly curated, clearly measured, and ready to wear.',
+    'One piece, one story: neatly curated, clearly measured, and ready to wear.',
   'landing.procCta': 'View All Collections',
   'landing.sky1a': 'Not',
   'landing.sky1b': 'just',
@@ -1141,6 +1154,19 @@ export const enMessages: Record<TranslationKey, string> = {
     'Enter the storefront to browse the latest arrivals, inspect measurements, and reserve directly.',
   'landing.finalePrimaryCta': 'Enter Storefront',
   'landing.finaleSignIn': 'Sign In / Register',
+  'landing.menuOpen': 'Menu',
+  'landing.menuClose': 'Close',
+  'landing.menuLabel': 'Landing navigation menu',
+  'landing.pauseMotion': 'Pause motion',
+  'landing.resumeMotion': 'Resume motion',
+  'landing.loadingProducts': 'Loading latest collection preview…',
+  'landing.loadErrorTitle': 'Unable to load collection preview',
+  'landing.loadErrorDesc':
+    'Could not reach the catalog right now. Try again or open the collections page.',
+  'landing.emptyTitle': 'No active pieces yet',
+  'landing.emptyDesc':
+    'New preloved pieces are being prepared. Open the collections page or contact the store for updates.',
+  'landing.specimenStatus': 'Showing {current} of {total}: {title}',
 };
 
 export const translations: Record<Locale, Record<TranslationKey, string>> = {
