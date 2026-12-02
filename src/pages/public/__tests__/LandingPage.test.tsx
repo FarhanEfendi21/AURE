@@ -202,4 +202,277 @@ describe('LandingPage — Editorial Kinetic Entry', () => {
     // Live product linked in unified 12-card morphing deck and Atelier Specimen CTA
     expect(productLinks.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('cycles available products smoothly in the Act 3 minimalist specimen slider and excludes sold items', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    vi.spyOn(StoreData, 'usePublicProducts').mockReturnValue({
+      data: {
+        items: [
+          {
+            id: 'prod-a',
+            category_id: 'cat-1',
+            name: 'FOG T-Shirt',
+            slug: 'fog-t-shirt',
+            description: 'Bersih',
+            price: 50000,
+            condition: 'like_new',
+            brand: 'FOG',
+            size: 'L',
+            color: 'Charcoal',
+            material: 'Cotton',
+            measurements: null,
+            publication_status: 'published',
+            availability_status: 'available',
+            is_featured: true,
+            published_at: '2026-11-30T00:00:00Z',
+            created_at: '2026-11-30T00:00:00Z',
+            updated_at: '2026-11-30T00:00:00Z',
+            category: { id: 'cat-1', name: 'Atasan', slug: 'atasan', is_active: true },
+            product_images: [
+              {
+                id: 'img-a',
+                product_id: 'prod-a',
+                storage_path: 'https://example.com/fog.webp',
+                alt_text: 'FOG T-Shirt',
+                sort_order: 0,
+                is_cover: true,
+                created_at: '2026-11-30T00:00:00Z',
+              },
+            ],
+          },
+          {
+            id: 'prod-b',
+            category_id: 'cat-1',
+            name: 'Knit Cardigan Cream',
+            slug: 'knit-cardigan-cream',
+            description: 'Halus',
+            price: 180000,
+            condition: 'good',
+            brand: 'COS',
+            size: 'M',
+            color: 'Cream',
+            material: 'Wool',
+            measurements: null,
+            publication_status: 'published',
+            availability_status: 'available',
+            is_featured: false,
+            published_at: '2026-11-29T00:00:00Z',
+            created_at: '2026-11-29T00:00:00Z',
+            updated_at: '2026-11-29T00:00:00Z',
+            category: { id: 'cat-1', name: 'Luaran', slug: 'luaran', is_active: true },
+            product_images: [
+              {
+                id: 'img-b',
+                product_id: 'prod-b',
+                storage_path: 'https://example.com/cardigan.webp',
+                alt_text: 'Knit Cardigan Cream',
+                sort_order: 0,
+                is_cover: true,
+                created_at: '2026-11-29T00:00:00Z',
+              },
+            ],
+          },
+          {
+            id: 'prod-sold',
+            category_id: 'cat-1',
+            name: 'Archived Sold Coat',
+            slug: 'archived-sold-coat',
+            description: 'Terjual',
+            price: 320000,
+            condition: 'good',
+            brand: 'Zara',
+            size: 'L',
+            color: 'Black',
+            material: 'Wool',
+            measurements: null,
+            publication_status: 'published',
+            availability_status: 'sold',
+            is_featured: false,
+            published_at: '2026-11-28T00:00:00Z',
+            created_at: '2026-11-28T00:00:00Z',
+            updated_at: '2026-11-28T00:00:00Z',
+            category: { id: 'cat-1', name: 'Luaran', slug: 'luaran', is_active: true },
+            product_images: [
+              {
+                id: 'img-sold',
+                product_id: 'prod-sold',
+                storage_path: 'https://example.com/sold.webp',
+                alt_text: 'Archived Sold Coat',
+                sort_order: 0,
+                is_cover: true,
+                created_at: '2026-11-28T00:00:00Z',
+              },
+            ],
+          },
+        ],
+        total: 3,
+        page: 1,
+        pageSize: 12,
+        totalPages: 1,
+      },
+    } as unknown as ReturnType<typeof StoreData.usePublicProducts>);
+
+    const user = userEvent.setup();
+    renderLanding();
+
+    const detailLink = screen.getByRole('link', { name: /Lihat detail produk/i });
+    expect(detailLink).toHaveAttribute('href', '/products/fog-t-shirt');
+
+    // Only available products are included in the minimalist indicator rail (sold item excluded)
+    expect(screen.getByRole('button', { name: 'FOG T-Shirt' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Knit Cardigan Cream' })).not.toHaveAttribute('aria-current');
+    expect(screen.queryByRole('button', { name: 'Archived Sold Coat' })).toBeNull();
+
+    // Advance via next chevron -> updates detail link and wraps cleanly on second click
+    await user.click(screen.getByRole('button', { name: 'Berikutnya' }));
+    expect(detailLink).toHaveAttribute('href', '/products/knit-cardigan-cream');
+    expect(screen.getByRole('button', { name: 'Knit Cardigan Cream' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Sebelumnya' }));
+    expect(detailLink).toHaveAttribute('href', '/products/fog-t-shirt');
+  });
+
+  it('renders loading, error with retry, and honest empty states without fabricated archive cards', async () => {
+    const refetch = vi.fn();
+
+    // Loading state
+    vi.spyOn(StoreData, 'usePublicProducts').mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      refetch,
+    } as unknown as ReturnType<typeof StoreData.usePublicProducts>);
+
+    const { unmount } = renderLanding();
+    expect(screen.getAllByRole('status').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByAltText(/AURE Archive/i)).toBeNull();
+    unmount();
+
+    // Error state with working retry action
+    vi.spyOn(StoreData, 'usePublicProducts').mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      refetch,
+    } as unknown as ReturnType<typeof StoreData.usePublicProducts>);
+
+    const user = userEvent.setup();
+    const errView = renderLanding();
+    expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
+    await user.click(screen.getAllByRole('button', { name: /Coba lagi/i })[0]);
+    expect(refetch).toHaveBeenCalledTimes(1);
+    errView.unmount();
+
+    // Empty state without fake archive SVGs
+    vi.spyOn(StoreData, 'usePublicProducts').mockReturnValue({
+      data: { items: [], total: 0, page: 1, pageSize: 12, totalPages: 1 },
+      isLoading: false,
+      isError: false,
+      refetch,
+    } as unknown as ReturnType<typeof StoreData.usePublicProducts>);
+
+    renderLanding();
+    expect(screen.getAllByText(/Belum ada koleksi aktif/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByAltText(/AURE Archive/i)).toBeNull();
+  });
+
+  it('supports mobile menu with Escape focus restore, pause-motion toggle, valid landmarks, and hero image attributes', async () => {
+    vi.spyOn(StoreData, 'usePublicProducts').mockReturnValue({
+      data: {
+        items: [
+          {
+            id: 'prod-hero',
+            category_id: 'cat-1',
+            name: 'Overshirt Katun',
+            slug: 'overshirt-katun',
+            description: 'Bersih',
+            price: 210000,
+            condition: 'like_new',
+            brand: 'MUJI',
+            size: 'M',
+            color: 'Olive',
+            material: 'Cotton',
+            measurements: null,
+            publication_status: 'published',
+            availability_status: 'available',
+            is_featured: true,
+            published_at: '2026-12-01T00:00:00Z',
+            created_at: '2026-12-01T00:00:00Z',
+            updated_at: '2026-12-01T00:00:00Z',
+            category: { id: 'cat-1', name: 'Luaran', slug: 'luaran', is_active: true },
+            product_images: [
+              {
+                id: 'img-hero',
+                product_id: 'prod-hero',
+                storage_path: 'https://example.com/overshirt.webp',
+                alt_text: 'Overshirt Katun',
+                sort_order: 0,
+                is_cover: true,
+                created_at: '2026-12-01T00:00:00Z',
+              },
+            ],
+          },
+        ],
+        total: 1,
+        page: 1,
+        pageSize: 12,
+        totalPages: 1,
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof StoreData.usePublicProducts>);
+
+    const user = userEvent.setup();
+    const { container } = renderLanding();
+
+    // No em dash in rendered copy or title
+    expect(container.textContent).not.toContain('—');
+    expect(document.title).not.toContain('—');
+
+    // Valid landmarks & HTML semantics: footer outside main, no div inside h1
+    const mainEl = container.querySelector('main');
+    const footerEl = container.querySelector('footer');
+    expect(mainEl).not.toBeNull();
+    expect(footerEl).not.toBeNull();
+    expect(mainEl?.contains(footerEl)).toBe(false);
+    expect(container.querySelector('h1 div')).toBeNull();
+
+    // Hero image carries intrinsic dimensions and high fetchpriority
+    const heroImg = screen.getAllByAltText('Overshirt Katun')[0];
+    expect(heroImg).toHaveAttribute('width', '480');
+    expect(heroImg).toHaveAttribute('height', '600');
+    expect(heroImg.getAttribute('fetchpriority')).toBe('high');
+
+    // Mobile menu opens, shows links, closes on Escape, and restores focus
+    const menuBtn = screen.getByRole('button', { name: 'Menu' });
+    await user.click(menuBtn);
+    expect(menuBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('landing-mobile-menu')).not.toBeNull();
+
+    await user.keyboard('{Escape}');
+    expect(menuBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('landing-mobile-menu')).toBeNull();
+    expect(document.activeElement).toBe(menuBtn);
+
+    // Pause motion control toggles data-motion-paused and un-inerts sections
+    const pauseBtn = screen.getByRole('button', { name: /Jeda animasi/i });
+    await user.click(pauseBtn);
+    expect(container.querySelector('[data-motion-paused="true"]')).not.toBeNull();
+    expect(document.getElementById('curation')?.hasAttribute('inert')).toBe(false);
+    expect(document.getElementById('showcase')?.hasAttribute('inert')).toBe(false);
+  });
 });
