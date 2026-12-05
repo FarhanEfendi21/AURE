@@ -4,6 +4,8 @@
 -- ============================================================================
 
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path TO public, extensions;
 
 SELECT plan(6);
 
@@ -29,6 +31,11 @@ SELECT throws_ok(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","aal":"aal1"}',
+  true
+);
 
 SELECT is(
   (SELECT COUNT(*)::int FROM public.profiles),

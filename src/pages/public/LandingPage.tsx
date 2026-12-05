@@ -1402,7 +1402,7 @@ export function LandingPage() {
     };
 
     const fontReady = document.fonts?.ready;
-    fontReady?.then(() => applyResponsiveMetrics()).catch(() => {});
+    fontReady?.then(() => applyResponsiveMetrics()).catch(() => { });
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== 'undefined') {
@@ -1648,7 +1648,7 @@ export function LandingPage() {
               aria-label={isMotionPaused ? t('landing.resumeMotion') : t('landing.pauseMotion')}
               title={isMotionPaused ? t('landing.resumeMotion') : t('landing.pauseMotion')}
               aria-pressed={isMotionPaused}
-              className="inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] border border-[#8E8980] bg-white text-[#18181B] transition-[background-color,border-color,color,transform] duration-200 hover:border-[#59554E] hover:bg-[#F3F4F6] active:scale-[0.96] dark:border-[#63636E] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:border-[#8E8E98] dark:hover:bg-[#1E1E24]"
+              className="inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] bg-[#F1EEE8] text-[#18181B] transition-[background-color,color,transform] duration-200 hover:bg-[#E6E1D8] active:scale-[0.96] active:bg-[#DCD6CB] dark:bg-[#17171D] dark:text-[#F4F4F5] dark:hover:bg-[#22222A] dark:active:bg-[#2A2A34]"
             >
               {isMotionPaused ? (
                 <Play className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
@@ -1663,7 +1663,7 @@ export function LandingPage() {
               aria-label={isDark ? t('common.switchToLight') : t('common.switchToDark')}
               title={isDark ? t('common.lightMode') : t('common.darkMode')}
               aria-pressed={isDark}
-              className="inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] border border-[#8E8980] bg-white text-[#18181B] transition-[background-color,border-color,color,transform] duration-200 hover:border-[#59554E] hover:bg-[#F3F4F6] active:scale-[0.96] dark:border-[#63636E] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:border-[#8E8E98] dark:hover:bg-[#1E1E24]"
+              className="inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] bg-[#F1EEE8] text-[#18181B] transition-[background-color,color,transform] duration-200 hover:bg-[#E6E1D8] active:scale-[0.96] active:bg-[#DCD6CB] dark:bg-[#17171D] dark:text-[#F4F4F5] dark:hover:bg-[#22222A] dark:active:bg-[#2A2A34]"
             >
               {isDark ? (
                 <Sun className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
@@ -1698,7 +1698,7 @@ export function LandingPage() {
               aria-expanded={mobileMenuOpen}
               aria-controls="landing-mobile-menu"
               aria-label={mobileMenuOpen ? t('landing.menuClose') : t('landing.menuOpen')}
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-[10px] border border-[#8E8980] bg-white px-2.5 text-xs font-medium text-[#18181B] transition-[background-color,border-color,transform] duration-200 hover:border-[#59554E] hover:bg-[#F3F4F6] active:scale-[0.96] lg:hidden dark:border-[#63636E] dark:bg-[#16161B] dark:text-[#F4F4F5] dark:hover:border-[#8E8E98] dark:hover:bg-[#1E1E24]"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center gap-1.5 rounded-[10px] bg-[#F1EEE8] px-3 text-xs font-medium text-[#18181B] transition-[background-color,color,transform] duration-200 hover:bg-[#E6E1D8] active:scale-[0.96] active:bg-[#DCD6CB] lg:hidden dark:bg-[#17171D] dark:text-[#F4F4F5] dark:hover:bg-[#22222A] dark:active:bg-[#2A2A34]"
             >
               {mobileMenuOpen ? (
                 <X className="h-4 w-4 shrink-0" strokeWidth={1.6} aria-hidden="true" />
@@ -1772,16 +1772,14 @@ export function LandingPage() {
           tabIndex={-1}
           onPointerMove={handleHeroPointerMove}
           onPointerLeave={handleHeroPointerLeave}
-          className={`relative focus:outline-none ${
-            isStaticMode ? 'h-auto' : 'h-[460vh] sm:h-[680vh] motion-reduce:h-auto'
-          }`}
+          className={`relative focus:outline-none ${isStaticMode ? 'h-auto' : 'h-[460vh] sm:h-[680vh] motion-reduce:h-auto'
+            }`}
         >
           {/* Act 1 Hero Layer: cohesive editorial stack scrolling upward 1:1 above the pinned stage */}
           <div
             ref={heroHeaderRef}
-            className={`pointer-events-none inset-x-0 top-0 z-20 overflow-visible ${
-              isStaticMode ? 'relative pb-12' : 'absolute h-[100svh] motion-reduce:relative motion-reduce:h-auto motion-reduce:pb-12'
-            }`}
+            className={`pointer-events-none inset-x-0 top-0 z-20 overflow-visible ${isStaticMode ? 'relative pb-12' : 'absolute h-[100svh] motion-reduce:relative motion-reduce:h-auto motion-reduce:pb-12'
+              }`}
           >
             <div
               ref={heroBlockRef}
@@ -1804,13 +1802,11 @@ export function LandingPage() {
                         ref={(el) => {
                           heroCharRefs.current[idx] = el;
                         }}
-                        className={`inline-block will-change-[clip-path,opacity,transform] ${
-                          isStaticMode ? 'opacity-100' : 'opacity-0 motion-reduce:opacity-100'
-                        } ${
-                          lastWordStartIndex >= 0 && idx >= lastWordStartIndex
+                        className={`inline-block will-change-[clip-path,opacity,transform] ${isStaticMode ? 'opacity-100' : 'opacity-0 motion-reduce:opacity-100'
+                          } ${lastWordStartIndex >= 0 && idx >= lastWordStartIndex
                             ? 'font-display-italic italic tracking-normal'
                             : ''
-                        }`}
+                          }`}
                       >
                         {ch === ' ' ? '\u00A0' : ch}
                       </span>
@@ -1862,7 +1858,7 @@ export function LandingPage() {
                   </Link>
                   <Link
                     to="/products"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] border border-[#8E8980] bg-white/90 px-3 text-[12.5px] font-medium text-[#18181B] backdrop-blur-sm transition-[background-color,border-color,transform] duration-200 hover:border-[#59554E] hover:bg-[#F3F1EC] active:scale-[0.98] sm:px-5 sm:text-sm dark:border-[#63636E] dark:bg-[#141418]/90 dark:text-[#F4F4F5] dark:hover:border-[#8E8E98] dark:hover:bg-[#1C1C23]"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#ECE8E0] px-3 text-[12.5px] font-medium text-[#18181B] transition-[background-color,transform] duration-200 hover:bg-[#E2DDD3] active:scale-[0.98] active:bg-[#D8D2C6] sm:px-5 sm:text-sm dark:bg-[#1B1B21] dark:text-[#F4F4F5] dark:hover:bg-[#25252D] dark:active:bg-[#2E2E38]"
                   >
                     <span className="truncate">{t('landing.exploreCta')}</span>
                   </Link>
@@ -1922,7 +1918,7 @@ export function LandingPage() {
                       <button
                         type="button"
                         onClick={() => void refetchProducts()}
-                        className="inline-flex min-h-[44px] items-center rounded-[10px] border border-red-800/40 bg-white px-4 text-xs font-medium text-red-900 transition-colors hover:bg-red-50 dark:border-red-400/50 dark:bg-[#16161B] dark:text-red-200 dark:hover:bg-red-950/60"
+                        className="inline-flex min-h-[44px] items-center rounded-[10px] bg-red-900 px-4 text-xs font-medium text-white transition-[background-color,transform] duration-200 hover:bg-red-800 active:scale-[0.98] dark:bg-red-200 dark:text-red-950 dark:hover:bg-red-100"
                       >
                         {t('common.retry')}
                       </button>
@@ -1971,22 +1967,20 @@ export function LandingPage() {
 
           {/* Pinned 100svh Kinetic Stage: Process Statement, Live Product Deck, Expanding Atelier Portal & Blackout */}
           <div
-            className={`bg-[#FAF9F7] dark:bg-[#0B0B0D] ${
-              isStaticMode
-                ? 'relative h-auto overflow-visible'
-                : 'sticky top-0 h-[100svh] overflow-hidden motion-reduce:relative motion-reduce:h-auto motion-reduce:overflow-visible'
-            }`}
+            className={`bg-[#FAF9F7] dark:bg-[#0B0B0D] ${isStaticMode
+              ? 'relative h-auto overflow-visible'
+              : 'sticky top-0 h-[100svh] overflow-hidden motion-reduce:relative motion-reduce:h-auto motion-reduce:overflow-visible'
+              }`}
           >
             {/* Act 2 Editorial Process Statement (Upper Safe Band: never collides with lower card pile or wheel) */}
             <div
               ref={procRef}
               id="curation"
               tabIndex={-1}
-              className={`z-10 mx-auto max-w-3xl px-5 text-center focus:outline-none ${
-                isStaticMode
-                  ? 'relative top-0 py-16 opacity-100 pointer-events-auto'
-                  : 'pointer-events-none absolute inset-x-0 top-[84px] opacity-0 sm:top-[12%] motion-reduce:relative motion-reduce:top-0 motion-reduce:py-20 motion-reduce:opacity-100 motion-reduce:pointer-events-auto'
-              }`}
+              className={`z-10 mx-auto max-w-3xl px-5 text-center focus:outline-none ${isStaticMode
+                ? 'relative top-0 py-16 opacity-100 pointer-events-auto'
+                : 'pointer-events-none absolute inset-x-0 top-[84px] opacity-0 sm:top-[12%] motion-reduce:relative motion-reduce:top-0 motion-reduce:py-20 motion-reduce:opacity-100 motion-reduce:pointer-events-auto'
+                }`}
             >
               <h2 className="font-display-serif text-[length:var(--lp-pfs,36px)] font-normal leading-[1.14] tracking-[-0.025em] text-[#18181B] dark:text-[#F4F4F5]">
                 <span
@@ -2015,7 +2009,7 @@ export function LandingPage() {
                     >
                       <span
                         aria-hidden="true"
-                        className="mx-[0.12em] inline-flex h-[0.94em] w-[1.14em] items-center justify-center overflow-hidden rounded-[0.2em] border border-[#18181B]/10 bg-[#F3F1EC] p-[0.07em] align-[-0.14em] shadow-[0_6px_14px_rgba(24,24,27,0.12)]"
+                        className="isolate mx-[0.12em] inline-flex h-[0.94em] w-[1.14em] items-center justify-center overflow-hidden rounded-[0.2em] border border-[#18181B]/10 bg-[#F2EFE9] p-[0.07em] align-[-0.14em] shadow-[0_6px_14px_rgba(24,24,27,0.12)]"
                       >
                         <img
                           src={leadSpecimenItem.image}
@@ -2024,7 +2018,7 @@ export function LandingPage() {
                           height={54}
                           loading="lazy"
                           decoding="async"
-                          className="block h-full w-full object-contain mix-blend-multiply"
+                          className="block h-full w-full object-contain mix-blend-multiply brightness-[1.07] contrast-[1.05]"
                         />
                       </span>
                     </span>{' '}
@@ -2106,11 +2100,10 @@ export function LandingPage() {
             {/* Unified Live Product Deck (real catalog items only, zero fabricated archive placeholders) */}
             {deckCards.length > 0 && (
               <div
-                className={`pointer-events-none z-[5] ${
-                  isStaticMode
-                    ? 'relative mx-auto grid max-w-5xl grid-cols-2 gap-4 px-4 pb-16 sm:grid-cols-4'
-                    : 'absolute inset-0 motion-reduce:relative motion-reduce:mx-auto motion-reduce:grid motion-reduce:max-w-5xl motion-reduce:grid-cols-2 motion-reduce:gap-4 motion-reduce:px-4 motion-reduce:pb-16 sm:motion-reduce:grid-cols-4'
-                }`}
+                className={`pointer-events-none z-[5] ${isStaticMode
+                  ? 'relative mx-auto grid max-w-5xl grid-cols-2 gap-4 px-4 pb-16 sm:grid-cols-4'
+                  : 'absolute inset-0 motion-reduce:relative motion-reduce:mx-auto motion-reduce:grid motion-reduce:max-w-5xl motion-reduce:grid-cols-2 motion-reduce:gap-4 motion-reduce:px-4 motion-reduce:pb-16 sm:motion-reduce:grid-cols-4'
+                  }`}
               >
                 {deckCards.map((card, idx) => (
                   <div
@@ -2122,37 +2115,46 @@ export function LandingPage() {
                       isStaticMode
                         ? undefined
                         : {
-                            width: 'var(--lp-cw, 196px)',
-                            height: 'calc(var(--lp-cw, 196px) * 1.28)',
-                            marginLeft: 'calc(var(--lp-cw, 196px) * -0.5)',
-                            marginTop: 'calc(var(--lp-cw, 196px) * -0.64)',
-                          }
+                          width: 'var(--lp-cw, 196px)',
+                          height: 'calc(var(--lp-cw, 196px) * 1.28)',
+                          marginLeft: 'calc(var(--lp-cw, 196px) * -0.5)',
+                          marginTop: 'calc(var(--lp-cw, 196px) * -0.64)',
+                        }
                     }
-                    className={`pointer-events-auto z-[2] will-change-[transform,opacity] ${
-                      isStaticMode
-                        ? 'static m-0 aspect-[4/5] w-full opacity-100'
-                        : 'absolute left-0 top-0 opacity-0 motion-reduce:static motion-reduce:m-0 motion-reduce:aspect-[4/5] motion-reduce:!h-auto motion-reduce:!w-full motion-reduce:opacity-100'
-                    }`}
+                    className={`pointer-events-auto z-[2] will-change-[transform,opacity] ${isStaticMode
+                      ? 'static m-0 w-full opacity-100'
+                      : 'absolute left-0 top-0 opacity-0 motion-reduce:static motion-reduce:m-0 motion-reduce:!h-auto motion-reduce:!w-full motion-reduce:opacity-100'
+                      }`}
                   >
-                    <Link to={`/products/${card.slug}`} className="block h-full w-full rounded-[13px]">
-                      <div className="group relative h-full w-full overflow-hidden rounded-[13px] border border-[#18181B]/[0.09] bg-[#F3F1EC] shadow-[0_14px_34px_-14px_rgba(24,24,27,0.2)] transition-[transform,box-shadow] duration-300 hover:scale-[1.03] dark:border-white/[0.12] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.62)]">
-                        <img
-                          src={card.image}
-                          alt={card.name}
-                          width={480}
-                          height={600}
-                          loading={idx < HERO_CARD_COUNT ? 'eager' : 'lazy'}
-                          fetchPriority={idx < HERO_CARD_COUNT ? 'high' : undefined}
-                          decoding="async"
-                          className="h-full w-full object-cover mix-blend-multiply"
-                        />
-                        <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-1.5 rounded-[8px] border border-[#18181B]/[0.08] bg-[#FAF9F7]/92 px-2 py-1 text-[10px] backdrop-blur-md dark:border-white/[0.12] dark:bg-[#141418]/90">
-                          <span className="truncate font-medium text-[#18181B] dark:text-[#F4F4F5]">
+                    <Link
+                      to={`/products/${card.slug}`}
+                      className="group block h-full w-full rounded-[14px]"
+                    >
+                      <div className="flex h-full w-full flex-col overflow-hidden rounded-[14px] border border-[#E4DFD6] bg-white p-1.5 shadow-[0_14px_32px_-16px_rgba(24,24,27,0.18)] transition-[transform,border-color,box-shadow] duration-300 group-hover:scale-[1.03] group-hover:border-[#C9C2B6] sm:p-2 dark:border-white/[0.12] dark:bg-[#16161C] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.62)] dark:group-hover:border-white/25">
+                        <div
+                          className={`isolate relative w-full overflow-hidden rounded-[9px] bg-[#F2EFE9] ring-1 ring-inset ring-[#18181B]/[0.05] ${isStaticMode
+                            ? 'aspect-[4/5]'
+                            : 'min-h-0 flex-1 motion-reduce:aspect-[4/5]'
+                            }`}
+                        >
+                          <img
+                            src={card.image}
+                            alt={card.name}
+                            width={480}
+                            height={600}
+                            loading={idx < HERO_CARD_COUNT ? 'eager' : 'lazy'}
+                            fetchPriority={idx < HERO_CARD_COUNT ? 'high' : undefined}
+                            decoding="async"
+                            className="h-full w-full object-contain mix-blend-multiply brightness-[1.07] contrast-[1.05]"
+                          />
+                        </div>
+                        <div className="shrink-0 px-1 pb-0.5 pt-2 text-left">
+                          <p className="truncate font-display-serif text-[11px] font-medium leading-tight text-[#18181B] sm:text-xs dark:text-[#F4F4F5]">
                             {card.name}
-                          </span>
-                          <span className="shrink-0 tabular-nums text-[#52525B] dark:text-[#A1A1AA]">
+                          </p>
+                          <p className="mt-0.5 text-[10px] font-medium leading-tight tabular-nums text-[#59554E] sm:text-[11px] dark:text-[#A1A1AA]">
                             {card.price}
-                          </span>
+                          </p>
                         </div>
                       </div>
                     </Link>
@@ -2171,11 +2173,10 @@ export function LandingPage() {
                   ? { opacity: 1, clipPath: 'none' }
                   : { opacity: 0, clipPath: 'inset(50% 50% 50% 50% round 18px)' }
               }
-              className={`z-10 will-change-[clip-path,opacity] focus:outline-none ${
-                isStaticMode
-                  ? 'pointer-events-auto relative min-h-[80svh] overflow-visible py-14'
-                  : 'pointer-events-none absolute inset-0 overflow-hidden motion-reduce:relative motion-reduce:min-h-[80svh] motion-reduce:overflow-visible motion-reduce:py-14 motion-reduce:!opacity-100 motion-reduce:![clip-path:none] motion-reduce:pointer-events-auto'
-              }`}
+              className={`z-10 will-change-[clip-path,opacity] focus:outline-none ${isStaticMode
+                ? 'pointer-events-auto relative min-h-[80svh] overflow-visible py-14'
+                : 'pointer-events-none absolute inset-0 overflow-hidden motion-reduce:relative motion-reduce:min-h-[80svh] motion-reduce:overflow-visible motion-reduce:py-14 motion-reduce:!opacity-100 motion-reduce:![clip-path:none] motion-reduce:pointer-events-auto'
+                }`}
             >
               {/* Atmospheric Studio Linen / Obsidian Silk Backdrop */}
               <div
@@ -2186,19 +2187,17 @@ export function LandingPage() {
 
               {/* Non-overlapping layout: static/paused uses 3-column desktop grid; kinetic uses mobile flex + desktop corner stage */}
               <div
-                className={`relative z-10 flex flex-col justify-between gap-6 px-4 sm:px-8 ${
-                  isStaticMode
-                    ? 'mx-auto min-h-[72svh] max-w-7xl py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-8 lg:px-10'
-                    : 'h-full pb-5 pt-[76px] sm:pb-7 sm:pt-[84px] lg:block lg:p-0 motion-reduce:mx-auto motion-reduce:h-auto motion-reduce:min-h-[72svh] motion-reduce:max-w-7xl motion-reduce:py-6'
-                }`}
+                className={`relative z-10 flex flex-col justify-between gap-6 px-4 sm:px-8 ${isStaticMode
+                  ? 'mx-auto min-h-[72svh] max-w-7xl py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:items-center lg:gap-8 lg:px-10'
+                  : 'h-full pb-5 pt-[76px] sm:pb-7 sm:pt-[84px] lg:block lg:p-0 motion-reduce:mx-auto motion-reduce:h-auto motion-reduce:min-h-[72svh] motion-reduce:max-w-7xl motion-reduce:py-6'
+                  }`}
               >
                 {/* Top-Left Corner Statement ("Bukan sekadar bekas" / "Not just secondhand") + Standards Strip */}
                 <div
-                  className={`shrink-0 ${
-                    isStaticMode
-                      ? 'lg:self-start'
-                      : 'lg:absolute lg:left-10 lg:top-[96px] lg:z-10 lg:max-w-[72vw]'
-                  }`}
+                  className={`shrink-0 ${isStaticMode
+                    ? 'lg:self-start'
+                    : 'lg:absolute lg:left-10 lg:top-[96px] lg:z-10 lg:max-w-[72vw]'
+                    }`}
                 >
                   <h2 className="font-display-serif text-[length:var(--lp-sfs,44px)] font-normal leading-[1.06] tracking-[-0.025em] text-[#18181B] dark:text-[#F4F4F5]">
                     <span
@@ -2230,9 +2229,8 @@ export function LandingPage() {
                   {/* Compact Mobile Standards Strip (visible < lg, or inline in static desktop left column) */}
                   <div
                     ref={skyMobileMetaRef}
-                    className={`mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[#18181B]/[0.12] pt-2 text-[11px] dark:border-white/[0.12] ${
-                      isStaticMode ? 'lg:mt-6 lg:flex-col lg:items-start lg:gap-y-2 lg:text-xs' : 'lg:hidden'
-                    }`}
+                    className={`mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 border-t border-[#18181B]/[0.12] pt-2 text-[11px] dark:border-white/[0.12] ${isStaticMode ? 'lg:mt-6 lg:flex-col lg:items-start lg:gap-y-2 lg:text-xs' : 'lg:hidden'
+                      }`}
                   >
                     {[
                       { num: '01', title: t('landing.pillar1Title') },
@@ -2256,9 +2254,8 @@ export function LandingPage() {
 
                 {/* Dead-Center Floating 3D Sculptural AURE Specimen Card + Accessible Product Slider */}
                 <div
-                  className={`flex min-h-0 flex-1 flex-col items-center justify-center ${
-                    isStaticMode ? '' : 'lg:pointer-events-none lg:absolute lg:inset-0 lg:z-10 lg:px-4'
-                  }`}
+                  className={`flex min-h-0 flex-1 flex-col items-center justify-center ${isStaticMode ? '' : 'lg:pointer-events-none lg:absolute lg:inset-0 lg:z-10 lg:px-4'
+                    }`}
                 >
                   {isProductsLoading ? (
                     <div
@@ -2295,7 +2292,7 @@ export function LandingPage() {
                         </button>
                         <Link
                           to="/products"
-                          className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#7C776E] px-4 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F3F1EC] dark:border-[#747482] dark:text-[#F4F4F5] dark:hover:bg-[#1E1E26]"
+                          className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#ECE8E0] px-4 text-xs font-medium text-[#18181B] transition-[background-color,transform] duration-200 hover:bg-[#E2DDD3] active:scale-[0.98] dark:bg-[#23232B] dark:text-[#F4F4F5] dark:hover:bg-[#2E2E38]"
                         >
                           {t('landing.exploreCta')}
                         </Link>
@@ -2318,7 +2315,7 @@ export function LandingPage() {
                         </Link>
                         <Link
                           to="/contact"
-                          className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#7C776E] px-4 text-xs font-medium text-[#18181B] transition-colors hover:bg-[#F3F1EC] dark:border-[#747482] dark:text-[#F4F4F5] dark:hover:bg-[#1E1E26]"
+                          className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#ECE8E0] px-4 text-xs font-medium text-[#18181B] transition-[background-color,transform] duration-200 hover:bg-[#E2DDD3] active:scale-[0.98] dark:bg-[#23232B] dark:text-[#F4F4F5] dark:hover:bg-[#2E2E38]"
                         >
                           {t('nav.contact')}
                         </Link>
@@ -2351,7 +2348,7 @@ export function LandingPage() {
                             type="button"
                             onClick={() => stepSpecimen(-1)}
                             aria-label={t('pagination.prev')}
-                            className="pointer-events-auto inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#7C776E] bg-white/85 text-[#18181B] backdrop-blur-md transition-[background-color,border-color,transform] duration-200 hover:border-[#18181B] hover:bg-white active:scale-95 motion-reduce:!opacity-100 motion-reduce:!transform-none dark:border-[#747482] dark:bg-[#16161C]/85 dark:text-[#F4F4F5] dark:hover:border-white dark:hover:bg-[#1E1E26]"
+                            className="pointer-events-auto inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-white/92 text-[#18181B] shadow-[0_4px_14px_-4px_rgba(24,24,27,0.14)] backdrop-blur-md transition-[background-color,box-shadow,transform] duration-200 hover:bg-white hover:shadow-[0_6px_18px_-4px_rgba(24,24,27,0.2)] active:scale-95 motion-reduce:!opacity-100 motion-reduce:!transform-none dark:bg-[#1E1E26]/92 dark:text-[#F4F4F5] dark:shadow-none dark:hover:bg-[#2A2A34]"
                           >
                             <ChevronLeft className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                           </button>
@@ -2365,11 +2362,10 @@ export function LandingPage() {
                           onPointerUp={handleSpecimenPointerEnd}
                           onPointerCancel={handleSpecimenPointerEnd}
                           onPointerLeave={handleSpecimenPointerLeave}
-                          className={`pointer-events-auto relative w-[min(204px,56vw)] overflow-hidden rounded-[18px] border border-[#E5DFD6] bg-white p-2.5 shadow-[0_32px_68px_-20px_rgba(24,24,27,0.26)] will-change-transform sm:w-[252px] sm:p-3.5 lg:w-[292px] dark:border-white/[0.11] dark:bg-[#16161C] dark:shadow-[0_34px_70px_-16px_rgba(0,0,0,0.72)] ${
-                            hasMultipleSpecimens
-                              ? 'touch-pan-y select-none cursor-grab active:cursor-grabbing'
-                              : ''
-                          }`}
+                          className={`pointer-events-auto relative w-[min(204px,56vw)] overflow-hidden rounded-[18px] border border-[#E5DFD6] bg-white p-2.5 shadow-[0_32px_68px_-20px_rgba(24,24,27,0.26)] will-change-transform sm:w-[252px] sm:p-3.5 lg:w-[292px] dark:border-white/[0.11] dark:bg-[#16161C] dark:shadow-[0_34px_70px_-16px_rgba(0,0,0,0.72)] ${hasMultipleSpecimens
+                            ? 'touch-pan-y select-none cursor-grab active:cursor-grabbing'
+                            : ''
+                            }`}
                         >
                           <div
                             ref={specimenSheenRef}
@@ -2392,7 +2388,7 @@ export function LandingPage() {
                             </span>
                           </div>
 
-                          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[12px] bg-[#F3F1EC]">
+                          <div className="isolate relative aspect-[4/5] w-full overflow-hidden rounded-[12px] bg-[#F2EFE9] ring-1 ring-inset ring-[#18181B]/[0.05]">
                             <div
                               style={{
                                 transform:
@@ -2400,17 +2396,16 @@ export function LandingPage() {
                                     ? `translate3d(${-activeSpecimenIndex * 100}%, 0, 0)`
                                     : `translate3d(calc(${-activeSpecimenIndex * 100}% + ${specimenDragX}px), 0, 0)`,
                               }}
-                              className={`flex h-full w-full will-change-transform motion-reduce:transition-none ${
-                                isDraggingSpecimen
-                                  ? 'transition-none'
-                                  : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
-                              }`}
+                              className={`flex h-full w-full will-change-transform motion-reduce:transition-none ${isDraggingSpecimen
+                                ? 'transition-none'
+                                : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                                }`}
                             >
                               {specimenItems.map((item, idx) => (
                                 <div
                                   key={item.id}
                                   aria-hidden={idx !== activeSpecimenIndex}
-                                  className="h-full w-full shrink-0"
+                                  className="isolate h-full w-full shrink-0 bg-[#F2EFE9]"
                                 >
                                   <img
                                     src={item.image}
@@ -2420,7 +2415,7 @@ export function LandingPage() {
                                     loading={idx === 0 ? 'eager' : 'lazy'}
                                     decoding="async"
                                     draggable={false}
-                                    className="h-full w-full object-cover mix-blend-multiply"
+                                    className="h-full w-full object-contain mix-blend-multiply brightness-[1.07] contrast-[1.05]"
                                   />
                                 </div>
                               ))}
@@ -2435,11 +2430,10 @@ export function LandingPage() {
                                     ? `translate3d(${-activeSpecimenIndex * 100}%, 0, 0)`
                                     : `translate3d(calc(${-activeSpecimenIndex * 100}% + ${specimenDragX * 0.35}px), 0, 0)`,
                               }}
-                              className={`flex w-full will-change-transform motion-reduce:transition-none ${
-                                isDraggingSpecimen
-                                  ? 'transition-none'
-                                  : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
-                              }`}
+                              className={`flex w-full will-change-transform motion-reduce:transition-none ${isDraggingSpecimen
+                                ? 'transition-none'
+                                : 'transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                                }`}
                             >
                               {specimenItems.map((item, idx) => (
                                 <div
@@ -2465,7 +2459,7 @@ export function LandingPage() {
                             type="button"
                             onClick={() => stepSpecimen(1)}
                             aria-label={t('pagination.next')}
-                            className="pointer-events-auto inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full border border-[#7C776E] bg-white/85 text-[#18181B] backdrop-blur-md transition-[background-color,border-color,transform] duration-200 hover:border-[#18181B] hover:bg-white active:scale-95 motion-reduce:!opacity-100 motion-reduce:!transform-none dark:border-[#747482] dark:bg-[#16161C]/85 dark:text-[#F4F4F5] dark:hover:border-white dark:hover:bg-[#1E1E26]"
+                            className="pointer-events-auto inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full bg-white/92 text-[#18181B] shadow-[0_4px_14px_-4px_rgba(24,24,27,0.14)] backdrop-blur-md transition-[background-color,box-shadow,transform] duration-200 hover:bg-white hover:shadow-[0_6px_18px_-4px_rgba(24,24,27,0.2)] active:scale-95 motion-reduce:!opacity-100 motion-reduce:!transform-none dark:bg-[#1E1E26]/92 dark:text-[#F4F4F5] dark:shadow-none dark:hover:bg-[#2A2A34]"
                           >
                             <ChevronRight className="h-4 w-4" strokeWidth={1.6} aria-hidden="true" />
                           </button>
@@ -2489,11 +2483,10 @@ export function LandingPage() {
                                 className="group inline-flex h-[44px] w-[44px] min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full"
                               >
                                 <span
-                                  className={`block h-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                                    active
-                                      ? 'w-6 bg-[#18181B] dark:bg-[#F4F4F5]'
-                                      : 'w-2 bg-[#7A756C] group-hover:bg-[#59554E] dark:bg-[#767684] dark:group-hover:bg-[#A1A1AA]'
-                                  }`}
+                                  className={`block h-2 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${active
+                                    ? 'w-6 bg-[#18181B] dark:bg-[#F4F4F5]'
+                                    : 'w-2 bg-[#7A756C] group-hover:bg-[#59554E] dark:bg-[#767684] dark:group-hover:bg-[#A1A1AA]'
+                                    }`}
                                 />
                               </button>
                             );
@@ -2535,11 +2528,10 @@ export function LandingPage() {
 
                 {/* Bottom-Right Corner Counter-Statement + Direct Piece Detail CTA */}
                 <div
-                  className={`shrink-0 text-right ${
-                    isStaticMode
-                      ? 'lg:self-end'
-                      : 'lg:absolute lg:bottom-9 lg:right-10 lg:z-10 lg:max-w-[32vw]'
-                  }`}
+                  className={`shrink-0 text-right ${isStaticMode
+                    ? 'lg:self-end'
+                    : 'lg:absolute lg:bottom-9 lg:right-10 lg:z-10 lg:max-w-[32vw]'
+                    }`}
                 >
                   <p className="font-display-serif text-[length:var(--lp-sfs,44px)] font-normal leading-[1.06] tracking-[-0.025em] text-[#18181B] dark:text-[#F4F4F5]">
                     <span
@@ -2578,7 +2570,7 @@ export function LandingPage() {
                   <div className="mt-2.5 sm:mt-4">
                     <Link
                       to={specimenItem ? specimenItem.href : '/products'}
-                      className="group/btn pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-[10px] border border-[#7C776E] bg-white/90 px-4 text-xs font-medium text-[#18181B] backdrop-blur-sm transition-[background-color,border-color,transform] duration-200 hover:border-[#18181B] hover:bg-white active:scale-[0.98] sm:text-sm dark:border-[#747482] dark:bg-white/[0.08] dark:text-[#F4F4F5] dark:hover:border-white/50 dark:hover:bg-white/[0.14]"
+                      className="group/btn pointer-events-auto inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-white/92 px-4 text-xs font-medium text-[#18181B] shadow-[0_4px_14px_-4px_rgba(24,24,27,0.12)] backdrop-blur-sm transition-[background-color,box-shadow,transform] duration-200 hover:bg-white hover:shadow-[0_6px_18px_-4px_rgba(24,24,27,0.18)] active:scale-[0.98] sm:text-sm dark:bg-white/[0.11] dark:text-[#F4F4F5] dark:shadow-none dark:hover:bg-white/[0.18]"
                     >
                       <span>{specimenItem ? t('landing.specimenCta') : t('landing.exploreCta')}</span>
                       <ArrowRight
@@ -2597,9 +2589,8 @@ export function LandingPage() {
               ref={blackoutRef}
               aria-hidden="true"
               style={{ opacity: 0 }}
-              className={`pointer-events-none absolute inset-0 z-20 bg-[#FAF9F7] dark:bg-[#0B0B0D] ${
-                isStaticMode ? 'hidden' : 'motion-reduce:hidden'
-              }`}
+              className={`pointer-events-none absolute inset-0 z-20 bg-[#FAF9F7] dark:bg-[#0B0B0D] ${isStaticMode ? 'hidden' : 'motion-reduce:hidden'
+                }`}
             />
           </div>
         </section>
@@ -2610,27 +2601,24 @@ export function LandingPage() {
           id="manifesto"
           tabIndex={-1}
           aria-labelledby="landing-manifesto-heading"
-          className={`relative border-t border-[#EAE8E3] bg-[#FAF9F7] text-[#18181B] focus:outline-none dark:border-white/[0.08] dark:bg-[#0B0B0D] dark:text-[#F4F4F5] ${
-            isStaticMode ? 'h-auto' : 'h-[240vh] sm:h-[340vh] motion-reduce:h-auto'
-          }`}
+          className={`relative border-t border-[#EAE8E3] bg-[#FAF9F7] text-[#18181B] focus:outline-none dark:border-white/[0.08] dark:bg-[#0B0B0D] dark:text-[#F4F4F5] ${isStaticMode ? 'h-auto' : 'h-[240vh] sm:h-[340vh] motion-reduce:h-auto'
+            }`}
         >
           <h2 id="landing-manifesto-heading" className="sr-only">
             {t('landing.navManifesto')}
           </h2>
           <div
-            className={`bg-[#FAF9F7] dark:bg-[#0B0B0D] ${
-              isStaticMode
-                ? 'relative h-auto overflow-visible px-6 py-20'
-                : 'sticky top-0 h-[100svh] overflow-hidden motion-reduce:relative motion-reduce:h-auto motion-reduce:overflow-visible motion-reduce:px-6 motion-reduce:py-20'
-            }`}
+            className={`bg-[#FAF9F7] dark:bg-[#0B0B0D] ${isStaticMode
+              ? 'relative h-auto overflow-visible px-6 py-20'
+              : 'sticky top-0 h-[100svh] overflow-hidden motion-reduce:relative motion-reduce:h-auto motion-reduce:overflow-visible motion-reduce:px-6 motion-reduce:py-20'
+              }`}
           >
             {/* Quiet Editorial Exhibition Header */}
             <div
-              className={`pointer-events-none z-10 flex items-center justify-between border-b border-[#18181B]/[0.09] pb-3 text-[11px] uppercase tracking-[0.15em] dark:border-white/[0.08] ${
-                isStaticMode
-                  ? 'static mb-8'
-                  : 'absolute inset-x-5 top-[78px] sm:inset-x-10 sm:top-[88px] motion-reduce:static motion-reduce:mb-8'
-              }`}
+              className={`pointer-events-none z-10 flex items-center justify-between border-b border-[#18181B]/[0.09] pb-3 text-[11px] uppercase tracking-[0.15em] dark:border-white/[0.08] ${isStaticMode
+                ? 'static mb-8'
+                : 'absolute inset-x-5 top-[78px] sm:inset-x-10 sm:top-[88px] motion-reduce:static motion-reduce:mb-8'
+                }`}
             >
               <span className="font-medium text-[#52525B] dark:text-[#A1A1AA]">
                 04 · {t('landing.navManifesto')}
@@ -2642,11 +2630,10 @@ export function LandingPage() {
 
             <div
               ref={manifestoTrackRef}
-              className={`flex items-center gap-[0.3em] font-display-serif text-[length:var(--lp-mfs,58px)] font-normal leading-none tracking-[-0.028em] text-[#18181B] will-change-transform dark:text-white ${
-                isStaticMode
-                  ? 'static flex-wrap whitespace-normal !transform-none'
-                  : 'absolute left-0 top-1/2 whitespace-nowrap motion-reduce:static motion-reduce:flex-wrap motion-reduce:whitespace-normal motion-reduce:!transform-none'
-              }`}
+              className={`flex items-center gap-[0.3em] font-display-serif text-[length:var(--lp-mfs,58px)] font-normal leading-none tracking-[-0.028em] text-[#18181B] will-change-transform dark:text-white ${isStaticMode
+                ? 'static flex-wrap whitespace-normal !transform-none'
+                : 'absolute left-0 top-1/2 whitespace-nowrap motion-reduce:static motion-reduce:flex-wrap motion-reduce:whitespace-normal motion-reduce:!transform-none'
+                }`}
             >
               {/* Signature Two-Line Intro Block with 3 Non-Overlapping Framed Mini Tags */}
               <div className="relative mr-[0.32em] flex flex-col gap-[0.12em] py-[0.86em] text-[0.78em]">
@@ -2790,9 +2777,8 @@ export function LandingPage() {
 
             {/* Quiet Bottom Exhibition Progress Rail */}
             <div
-              className={`pointer-events-none absolute inset-x-5 bottom-6 z-10 flex items-center justify-between gap-4 border-t border-[#18181B]/[0.09] pt-3.5 sm:inset-x-10 sm:bottom-9 dark:border-white/[0.08] ${
-                isStaticMode ? 'hidden' : 'motion-reduce:hidden'
-              }`}
+              className={`pointer-events-none absolute inset-x-5 bottom-6 z-10 flex items-center justify-between gap-4 border-t border-[#18181B]/[0.09] pt-3.5 sm:inset-x-10 sm:bottom-9 dark:border-white/[0.08] ${isStaticMode ? 'hidden' : 'motion-reduce:hidden'
+                }`}
             >
               <p className="max-w-[230px] truncate text-xs text-[#52525B] sm:max-w-md dark:text-[#A1A1AA]">
                 {t('landing.eyebrow')}
@@ -2841,7 +2827,7 @@ export function LandingPage() {
             </Link>
             <Link
               to={user ? '/account' : '/login'}
-              className="inline-flex min-h-[44px] items-center rounded-[10px] border border-[#8E8980] bg-white px-6 text-sm font-medium text-[#18181B] transition-[background-color,border-color,transform] duration-200 hover:border-[#59554E] hover:bg-[#F3F1EC] active:scale-[0.98] dark:border-[#63636E] dark:bg-white/[0.04] dark:text-[#F4F4F5] dark:hover:border-[#8E8E98] dark:hover:bg-white/[0.1]"
+              className="inline-flex min-h-[44px] items-center rounded-[10px] bg-[#ECE8E0] px-6 text-sm font-medium text-[#18181B] transition-[background-color,transform] duration-200 hover:bg-[#E2DDD3] active:scale-[0.98] active:bg-[#D8D2C6] dark:bg-[#1B1B21] dark:text-[#F4F4F5] dark:hover:bg-[#25252D] dark:active:bg-[#2E2E38]"
             >
               {user ? t('nav.account') : t('landing.finaleSignIn')}
             </Link>

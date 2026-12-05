@@ -4,6 +4,8 @@
 -- ============================================================================
 
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path TO public, extensions;
 
 SELECT plan(24);
 
@@ -36,13 +38,17 @@ VALUES
 INSERT INTO public.store_settings (store_name, short_description, whatsapp_number)
 VALUES ('AURE Test', 'Curated Goods', '6281122334455')
 ON CONFLICT (singleton_key) DO UPDATE
-SET whatsapp_number = EXCLUDED.whatsapp_number;
+SET
+  store_name = EXCLUDED.store_name,
+  short_description = EXCLUDED.short_description,
+  whatsapp_number = EXCLUDED.whatsapp_number;
 
 -- ============================================================================
 -- 1. ANON ROLE TESTS
 -- ============================================================================
 SET LOCAL ROLE anon;
 SELECT set_config('request.jwt.claim.sub', '', true);
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 
 SELECT is(
   (SELECT COUNT(*)::int FROM public.products WHERE slug IN ('produk-published-test', 'produk-draft-test', 'produk-archived-test')),
@@ -103,6 +109,11 @@ SELECT throws_ok(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","aal":"aal1"}',
+  true
+);
 
 SELECT is(public.is_admin(), false, 'Non-admin authenticated user has is_admin() = false');
 
@@ -146,6 +157,11 @@ SELECT throws_ok(
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","aal":"aal1"}',
+  true
+);
 
 SELECT is(public.is_admin(), true, 'Provisioned admin has is_admin() = true');
 
@@ -162,7 +178,7 @@ SELECT lives_ok(
 );
 
 SELECT lives_ok(
-  $$UPDATE public.store_settings SET whatsapp_number = '6289988776655'$$,
+  $$UPDATE public.store_settings SET whatsapp_number = '6289988776655' WHERE singleton_key = true$$,
   'Admin can UPDATE store_settings whatsapp_number'
 );
 
