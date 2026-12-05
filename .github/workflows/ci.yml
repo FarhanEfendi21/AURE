@@ -48,6 +48,9 @@ jobs:
     name: Supabase Migrations & pgTAP RLS
     runs-on: ubuntu-latest
     steps:
+      - name: Reserve Supabase ports outside Linux ephemeral range
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -57,7 +60,18 @@ jobs:
           version: latest
 
       - name: Start local Supabase core services & apply migrations
-        run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector
+        run: |
+          if ss -Htan 'sport = :54321' | grep -q .; then
+            sed -i 's/^port = 54321\b/port = 15431/' supabase/config.toml
+          fi
+          if ss -Htan 'sport = :54322' | grep -q .; then
+            sed -i 's/^port = 54322\b/port = 15432/' supabase/config.toml
+          fi
+          supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector || {
+            sudo ss -tanp | grep -E ':(5432[0-9]|1543[12])\b' || true
+            docker ps -a || true
+            exit 1
+          }
 
       - name: Run pgTAP RLS & authorization assertions
         run: supabase test db
