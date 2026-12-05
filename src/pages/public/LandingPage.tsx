@@ -1108,8 +1108,9 @@ export function LandingPage() {
         const op = subIntro * heroScrollFade;
         heroSubRef.current.style.opacity = op.toFixed(3);
         heroSubRef.current.style.transform = `translate3d(0, ${((1 - subIntro) * 14).toFixed(1)}px, 0)`;
-        heroSubRef.current.style.pointerEvents = op > 0.35 ? 'auto' : 'none';
-        setElementInert(heroSubRef.current, op <= 0.35);
+        // Gate interactivity on scroll fade, not intro fade, so hero CTAs and error retry stay clickable during load morph
+        heroSubRef.current.style.pointerEvents = heroScrollFade > 0.35 ? 'auto' : 'none';
+        setElementInert(heroSubRef.current, heroScrollFade <= 0.35);
       }
       if (scrollCueRef.current) {
         const cueOp = subIntro * clamp(1 - sy / 64, 0, 1);

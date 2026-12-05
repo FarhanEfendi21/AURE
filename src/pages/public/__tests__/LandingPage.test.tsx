@@ -324,6 +324,7 @@ describe('LandingPage — Editorial Kinetic Entry', () => {
 
     const user = userEvent.setup();
     renderLanding();
+    await user.click(screen.getByRole('button', { name: /Jeda animasi/i }));
 
     const detailLink = screen.getByRole('link', { name: /Lihat detail produk/i });
     expect(detailLink).toHaveAttribute('href', '/products/fog-t-shirt');
@@ -372,6 +373,7 @@ describe('LandingPage — Editorial Kinetic Entry', () => {
     const user = userEvent.setup();
     const errView = renderLanding();
     expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(1);
+    await new Promise((resolve) => window.requestAnimationFrame(() => resolve(undefined)));
     await user.click(screen.getAllByRole('button', { name: /Coba lagi/i })[0]);
     expect(refetch).toHaveBeenCalledTimes(1);
     errView.unmount();
