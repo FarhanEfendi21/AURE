@@ -7,7 +7,8 @@ Fitur lintas-halaman yang membentuk pengalaman aplikasi installable, tahan konek
 Dikonfigurasi di `vite.config.ts` menggunakan `vite-plugin-pwa`:
 
 - **Manifest:** `name: 'AURE — CURATED PRELOVED GOODS'`, `short_name: 'AURE'`, `display: 'standalone'`, `orientation: 'portrait-primary'`, `lang: 'id'`, ikon `192`, `512`, `maskable 512`, dan `apple-touch-icon` (`180`).
-- **Generator Ikon:** `scripts/generate-pwa-icons.mjs` menghasilkan PNG monogram `A` langsung via Node `zlib` tanpa dependensi eksternal.
+- **Generator Ikon:** `scripts/generate-pwa-icons.mjs` merasterisasi PNG monogram `A` serif dengan supersampling 4x4 langsung via Node `zlib` tanpa dependensi eksternal.
+- **Layar Pembuka Aplikasi:** `SplashScreen` (`src/components/ui/SplashScreen.tsx`) menampilkan wordmark serif `AURE`, garis *hairline* progres, dan deskriptor `CURATED PRELOVED GOODS` saat pembukaan aplikasi awal (detail lengkap di [Splash Screen & Identitas Brand](./splash-screen-and-branding.md)).
 - **Mode Pengembangan:** `devOptions.enabled = false` agar HMR dan sesi auth tidak basi selama development.
 - **Header Deploy:** `vercel.json` menyetel `Cache-Control: no-cache, no-store, must-revalidate` untuk `/sw.js` agar pembaruan Service Worker segera terdeteksi.
 

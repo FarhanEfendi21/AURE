@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="theme-color" content="#FAF9F7" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -23,12 +23,70 @@
     href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <title>AURE</title>
+  <style>
+    .aure-boot-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #FAF9F7;
+      color: #111827;
+      padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    }
+    html.dark .aure-boot-splash {
+      background: #0B0B0D;
+      color: #F4F4F5;
+    }
+    html[data-splash-skip="true"] .aure-boot-splash {
+      display: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .aure-boot-splash {
+        display: none;
+      }
+    }
+    .aure-boot-rule {
+      margin-top: 20px;
+      height: 1px;
+      width: 96px;
+      background: rgba(24, 24, 27, 0.12);
+    }
+    html.dark .aure-boot-rule {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .aure-boot-tag {
+      margin-top: 16px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: #59554E;
+    }
+    html.dark .aure-boot-tag {
+      color: #A1A1AA;
+    }
+  </style>
   <script src="/theme-init.js"></script>
 </head>
 
 <body
-  class="bg-white text-[#111827] dark:bg-[#0B0B0D] dark:text-[#F4F4F5] antialiased selection:bg-[#111827] selection:text-white dark:selection:bg-[#F4F4F5] dark:selection:text-[#0B0B0D]">
-  <div id="root"></div>
+  class="bg-[#FAF9F7] text-[#111827] dark:bg-[#0B0B0D] dark:text-[#F4F4F5] antialiased selection:bg-[#111827] selection:text-white dark:selection:bg-[#F4F4F5] dark:selection:text-[#0B0B0D]">
+  <div id="root">
+    <div class="aure-boot-splash" aria-hidden="true">
+      <svg viewBox="0 0 206 48" width="138" height="32" fill="currentColor" fill-rule="evenodd">
+        <path d="M22.6 6h2.6l14.6 34.2q.7.3 3.7.3V42H30.8v-1.5q3 0 3.6-.3l-3.6-8.9h-16l-3.6 8.9q.6.3 3.3.3V42H4.5v-1.5q3 0 3.6-.3ZM22.9 12.2l-7.54 17.3h14.65Z" />
+        <path d="M53.5 6h13v1.4q-3.2.2-4 2.8v19c0 7 4.9 11 11.7 11s12-4 12-11v-19q-.6-2.6-3.5-2.8V6h9v1.4q-2.9.2-3.5 2.8v19c0 8.6-6.2 13.4-14.6 13.4-9 0-16.1-4.8-16.1-13.4v-19q-.8-2.6-4-2.8Z" />
+        <path d="M106.5 6h22c8.5 0 13.3 3.6 13.3 9 0 5.1-4.6 8.4-12.2 8.8 4.8 1 7.2 5.4 9.2 11 1.6 4.4 4 5.7 8.4 5.7V42H138c-2.8 0-4-2.8-5.6-7.2-1.8-5-4.4-10-8.9-10.8h-8v16.2q.7.3 4 .3V42h-13v-1.5q3.2 0 4-.3v-30q-.8-2.6-4-2.8ZM115.5 7.8v14.4h12.3c5.7 0 9-2.8 9-7.2s-3.3-7.2-9-7.2Z" />
+        <path d="M159.5 6h39l1 8h-1.7c-1.2-4.6-4-6.2-9.8-6.2h-19.5v15h16q3.7-.2 4.5-3.2h1.6v8.2H189q-.8-3-4.5-3.2h-16v15.6h21c6 0 8.9-1.6 10.1-6.8h1.8l-1 8.6h-40.9v-1.5q3.2 0 4-.3v-30q-.8-2.6-4-2.8Z" />
+      </svg>
+      <div class="aure-boot-rule"></div>
+      <div class="aure-boot-tag">CURATED PRELOVED GOODS</div>
+    </div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

@@ -17,16 +17,17 @@ Dokumen ini menjadi panduan resmi sistem desain untuk **AURE — CURATED PRELOVE
 4. **Neutral Canvas, Semantic Accents:** Warna latar netral hangat di mode terang (`#FAF9F7`) dan obsidian di mode gelap (`#0B0B0D`); warna aksen hanya dipakai untuk makna fungsional (status ketersediaan, WhatsApp CTA, peringatan, aksi destruktif).
 5. **Dual-Mode & Bilingual Parity:** Setiap komponen dan halaman (Storefront, Auth, Admin) wajib mendukung **Light/Dark mode** serta **Bahasa Indonesia (`ID`) / English (`EN`)** secara konsisten.
 
-### Sistem Logo (`src/components/ui/BrandLogo.tsx`)
+### Sistem Logo (`src/components/ui/BrandLogo.tsx`) & Splash (`src/components/ui/SplashScreen.tsx`)
 - Mendukung auto-discovery logo kustom di `src/assets/logo/`:
   - Mode terang: `logo.{svg,png,webp,jpg,jpeg}`
   - Mode gelap: `logo-dark.{svg,png,webp,jpg,jpeg}` (fallback ke `logo.*` jika tidak ada)
-- Jika folder kosong, otomatis jatuh ke wordmark serif `AURE` (`font-display-serif font-medium`).
+- Jika folder kosong dan `store_name` bernilai `AURE`, merender wordmark vektor SVG serif kustom (`viewBox="0 0 206 48"`, `currentColor` + `sr-only`). Jika `store_name` diubah ke nama lain, otomatis jatuh ke wordmark teks serif `Lora` (`font-display-serif font-medium`).
 - Skala ukuran:
-  - `xs`: teks `15px` (`tracking-[0.08em]`) / gambar `h-6 max-w-[60px]` — dipakai saat sidebar desktop diminimize (`w-[84px]`).
-  - `sm`: teks `20px` (`text-xl`) / gambar `h-7 max-w-[140px]` — dipakai di mobile header & drawer.
-  - `md` (default): teks `24px` (`text-2xl`) / gambar `h-8 max-w-[160px]` — dipakai di sidebar expanded, footer, & halaman auth.
-- Ikon PWA & favicon (`public/favicon.svg`, `public/icons/*.png`): monogram `A` serif minimalis.
+  - `xs`: SVG `h-[15px]` / teks `15px` (`tracking-[0.08em]`) / gambar `h-6 max-w-[60px]` — dipakai saat sidebar desktop diminimize (`w-[84px]`).
+  - `sm`: SVG `h-5` / teks `20px` (`text-xl`) / gambar `h-7 max-w-[140px]` — dipakai di mobile header, navbar landing, & footer.
+  - `md` (default): SVG `h-6` / teks `24px` (`text-2xl`) / gambar `h-8 max-w-[160px]` — dipakai di sidebar expanded & halaman auth.
+  - `lg`: SVG `h-8 sm:h-9` / teks `text-3xl sm:text-4xl` / gambar `h-10 max-w-[200px]` — dipakai di `SplashScreen` pembuka aplikasi.
+- Ikon PWA & favicon (`public/favicon.svg`, `public/icons/*.png`): monogram `A` serif minimalis dengan bingkai *hairline* (detail di [Splash Screen & Identitas Brand](./splash-screen-and-branding.md)).
 
 ---
 

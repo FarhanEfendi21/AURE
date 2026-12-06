@@ -18,6 +18,7 @@ import { DEFAULT_STORE_SETTINGS } from '@/services/store-settings.service';
 import { formatRupiah, getCoverProductImage } from '@/lib/formatters';
 import { getPublicImageUrl } from '@/lib/supabase/client';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { SPLASH_EXIT_EVENT } from '@/components/ui/SplashScreen';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
 
 const STORE_SLOGAN = 'CURATED PRELOVED GOODS';
@@ -571,7 +572,7 @@ export function LandingPage() {
     const cardCount = deckCards.length;
     const heroCardCount = Math.min(HERO_CARD_COUNT, cardCount);
     const skipIntroMorph = RM || introCompletedOnceRef.current;
-    const t0 = performance.now();
+    let t0 = performance.now();
 
     let targetY = window.scrollY;
     let sy = window.scrollY;
@@ -981,8 +982,13 @@ export function LandingPage() {
 
       syncNavAndProgress(sy, p);
 
+      // Hold hero intro clock while opening splash screen is active so morph starts cleanly on exit
+      if (document.documentElement.dataset.splashActive === 'true') {
+        t0 = now;
+      }
+
       // Fast-forward intro gracefully if user starts scrolling immediately
-      const introElapsed = skipIntroMorph || p > 0.025 ? 99 : (now - t0) / 1000;
+      const introElapsed = skipIntroMorph || p > 0.025 ? 99 : Math.max(0, (now - t0) / 1000);
 
       // --- ACT 1: SIGNATURE ICON-TO-HEADLINE MORPH + FLYING EMBLEM ---
       const morphEnd = MORPH0 + CHAR_STEP * heroChars.length;
@@ -1362,9 +1368,14 @@ export function LandingPage() {
       if (procRef.current) resizeObserver.observe(procRef.current);
     }
 
+    const onSplashExit = () => {
+      t0 = performance.now();
+    };
+
     startLoop();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener(SPLASH_EXIT_EVENT, onSplashExit);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
@@ -1372,6 +1383,7 @@ export function LandingPage() {
       resizeObserver?.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      window.removeEventListener(SPLASH_EXIT_EVENT, onSplashExit);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [locale, heroChars, isStaticMode, deckCards.length]);

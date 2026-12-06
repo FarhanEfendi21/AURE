@@ -41,8 +41,8 @@ Fitur administratif untuk mengelola struktur taksonomi katalog, identitas toko p
 - Memindai folder `src/assets/logo/` saat build melalui `import.meta.glob` tanpa memicu 404 saat folder kosong:
   - Mode terang: `logo.{svg,png,webp,jpg,jpeg}`
   - Mode gelap (opsional): `logo-dark.{svg,png,webp,jpg,jpeg}` (fallback ke `logo.*`)
-- Jika tidak ada aset gambar, otomatis merender wordmark serif (`Lora`) bertuliskan `store_name` dengan atribut `translate="no"`.
-- Ukuran: `xs` (sidebar collapsed), `sm` (mobile topbar & footer), `md` (sidebar expanded & auth shell).
+- Jika tidak ada aset gambar, merender wordmark vektor SVG serif `AURE` (`viewBox="0 0 206 48"`) untuk `store_name` bawaan `AURE`, atau fallback wordmark teks serif (`Lora`) bertuliskan `store_name` bila dikustomisasi, dengan atribut `translate="no"`.
+- Ukuran: `xs` (sidebar collapsed), `sm` (mobile topbar & footer), `md` (sidebar expanded & auth shell), `lg` (`SplashScreen`).
 
 ## File Utama
 

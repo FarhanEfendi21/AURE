@@ -12,6 +12,7 @@ Dokumentasi teknis per fitur untuk **AURE — CURATED PRELOVED GOODS** (PWA kata
 | [Admin Produk & Pipeline Foto](./admin-products-and-images.md) | Dashboard statistik RPC, manajemen daftar & form produk, multi-upload foto, optimasi WebP, dan editor crop/adjust 4:5 |
 | [Admin Kategori & Pengaturan Toko](./admin-categories-and-settings.md) | CRUD kategori (`ON DELETE RESTRICT`), konfigurasi singleton `store_settings`, dan auto-discovery `BrandLogo` |
 | [PWA, Offline, Tema & Bilingual](./pwa-offline-and-ux.md) | Service Worker Workbox, deteksi offline, prompt update, Light/Dark mode zero-FOUC, dan i18n `ID`/`EN` |
+| [Splash Screen & Identitas Brand](./splash-screen-and-branding.md) | Layar pembuka aplikasi `SplashScreen`, filosofi logo tipografi serif `BrandLogo`, `favicon.svg`, serta generator ikon PWA mobile |
 | [Database, Storage & Keamanan RLS](./database-and-security.md) | Migrasi SQL, skema tabel, trigger, index, kebijakan RLS Postgres & Storage, `error-mapper`, dan test suite |
 | [Tahap 1 — Performa & UX Beranda](./stage-1-homepage-performance-and-ux.md) | Optimasi code-splitting (`index.js` -73.5%), lazy route, perbaikan scroll & fallback WebGL2 `CircularGallery`, serta penyelarasan skeleton |
 | [Tahap 2 — Data & Interaksi Inti](./stage-2-data-and-core-interactions.md) | Eliminasi waterfall PostgREST `categorySlug`, `placeholderData` instan detail/kategori, swipe + lightbox zoom 2x `ProductGallery`, serta debounce & URL sync `AdminProductsPage` |
