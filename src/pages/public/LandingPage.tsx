@@ -100,31 +100,6 @@ const PIXEL_ICONS: readonly string[][] = [
   ],
 ];
 
-// Reference-inspired scatter coordinates (edges clear the center editorial statement)
-const SCATTER_DESKTOP: readonly [number, number, number][] = [
-  [0.07, 0.44, -18],
-  [0.19, 0.85, -11],
-  [0.81, 0.84, 13],
-  [0.37, 1.03, -7],
-  [0.93, 0.41, 16],
-  [0.63, 1.03, 9],
-  [0.96, 0.16, 22],
-  [0.04, 0.16, -24],
-  [0.86, 0.86, 11],
-  [0.2, 1.09, -8],
-  [0.5, 1.14, 4],
-  [0.8, 1.14, 10],
-];
-
-const SCATTER_MOBILE: readonly [number, number, number][] = [
-  [0.06, 0.63, -18],
-  [0.48, 0.69, 10],
-  [0.94, 0.63, 16],
-  [0.2, 0.92, -13],
-  [0.76, 0.94, 10],
-  [0.5, 1.24, 0],
-];
-
 // Center-outward hero card entrance order & timings (snappy ~1s settle)
 const HERO_CARD_ORDER = [2, 3, 1, 4, 0, 5] as const;
 const HERO_CARD_START = [0.22, 0.28, 0.34, 0.4, 0.46, 0.52] as const;
@@ -519,6 +494,7 @@ export function LandingPage() {
   const scrollCueRef = useRef<HTMLDivElement | null>(null);
 
   const procRef = useRef<HTMLDivElement | null>(null);
+  const procRailRef = useRef<HTMLSpanElement | null>(null);
   const procWordRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const procDescRef = useRef<HTMLParagraphElement | null>(null);
   const procCtaRef = useRef<HTMLDivElement | null>(null);
@@ -624,8 +600,6 @@ export function LandingPage() {
 
     // Stateful per-card inertia buffer
     const cardPoses: (Pose | null)[] = Array.from({ length: cardCount }, () => null);
-    let procShown = RM;
-    let procT = 0;
     let skyShown = RM;
     let skyT = 0;
     let skyP = RM ? 1 : 0;
@@ -797,33 +771,25 @@ export function LandingPage() {
       return [cx + R * Math.sin(a), cy - R * Math.cos(a), ang, 1, 1];
     };
 
-    const scatPose = (i: number): Pose => {
-      const s = mob && i < SCATTER_MOBILE.length ? SCATTER_MOBILE[i] : SCATTER_DESKTOP[i % SCATTER_DESKTOP.length];
-      return [s[0] * W, s[1] * Hh, s[2], 1, i < heroCardCount ? 1 : 0];
-    };
-
-    const pilePose = (i: number): Pose => [
-      W * 0.5 + ((i % 3) - 1) * cw * 0.08,
-      procCardCenterY + (((i * 7) % 5) - 2) * cw * 0.04,
-      (i % 2 ? 1 : -1) * (3.5 + i * 1.05),
-      1,
-      1,
-    ];
-
-    const arcPose = (i: number, rot: number): Pose => {
+    // Minimalist horizontal atelier shelf for Act 2 (upright cards, gentle center focus, zero scatter/wheel clutter)
+    const galleryPose = (i: number, glide: number, exitP: number): Pose => {
       const count = Math.max(1, cardCount);
-      const half = (count - 1) / 2;
-      const slot =
-        count >= DECK_CARD_COUNT
-          ? (((i + 3 + rot) % count) + count) % count - half
-          : i - half + Math.sin(rot * 0.45) * Math.min(1, half * 0.35);
-      const R = mob ? W * 1.55 : 1120 * (W / 1440);
-      const cx = W * 0.5;
-      const cy = procCardCenterY + (mob ? 10 : 14) + R;
-      const ang = slot * gapStep(R, mob ? 1.13 : 1.07);
-      const a = (ang * Math.PI) / 180;
-      const vis = Math.abs(ang) < 60 ? 1 : 0;
-      return [cx + R * Math.sin(a), cy - R * Math.cos(a), ang, 1, vis];
+      const stride = cw * (mob ? 1.14 : 1.2);
+      const visibleSpan = Math.max(1, Math.min(count, mob ? 2.4 : 4.2));
+      const maxOffset = Math.max(0, (count - visibleSpan) * 0.5) * stride;
+      const panX =
+        maxOffset > 0
+          ? lerp(maxOffset, -maxOffset, glide)
+          : (0.5 - glide) * stride * Math.min(0.45, Math.max(0, (count - 1) * 0.16));
+      const baseIndex = i - (count - 1) / 2;
+      const x = W * 0.5 + baseIndex * stride + panX;
+      const distFromCenter = Math.abs(x - W * 0.5) / Math.max(1, stride * (mob ? 1.5 : 2.3));
+      const focusT = clamp(distFromCenter, 0, 1);
+      const scale = lerp(1, 0.93, focusT) * lerp(1, 0.95, exitP);
+      const y = procCardCenterY + focusT * (mob ? 6 : 10) - exitP * 14;
+      const edgeFade = clamp(1 - Math.max(0, Math.abs(x - W * 0.5) - W * 0.45) / Math.max(1, cw * 0.85), 0, 1);
+      const opacity = edgeFade * (1 - exitP);
+      return [x, y, 0, scale, opacity];
     };
 
     const syncNavAndProgress = (y: number, p: number) => {
@@ -837,8 +803,8 @@ export function LandingPage() {
         else if (portalEl && y + 96 >= portalEl.offsetTop) activeSection = 'showcase';
         else if (procEl && y + 96 >= procEl.offsetTop) activeSection = 'curation';
       } else {
-        const inManifesto = p > 0.945 || (manEl !== null && manEl.offsetTop > 0 && y + 72 >= manEl.offsetTop);
-        activeSection = inManifesto ? 'manifesto' : p >= 0.62 ? 'showcase' : p >= 0.08 ? 'curation' : 'top';
+        const inManifesto = p > 0.94 || (manEl !== null && manEl.offsetTop > 0 && y + 72 >= manEl.offsetTop);
+        activeSection = inManifesto ? 'manifesto' : p >= 0.48 ? 'showcase' : p >= 0.08 ? 'curation' : 'top';
       }
 
       const navLinks = navRef.current?.querySelectorAll<HTMLAnchorElement>('[data-section]');
@@ -878,8 +844,12 @@ export function LandingPage() {
       }
       if (procRef.current) {
         procRef.current.style.opacity = '1';
+        procRef.current.style.transform = '';
         procRef.current.style.pointerEvents = 'auto';
         setElementInert(procRef.current, false);
+      }
+      if (procRailRef.current) {
+        procRailRef.current.style.transform = 'scaleX(1)';
       }
       procWordRefs.current.forEach((w) => {
         if (w) {
@@ -989,8 +959,8 @@ export function LandingPage() {
       const frameScale = dt / 16.67;
       const timeSec = now / 1000;
 
-      // Liquid scroll & pointer damping (native passive scroll, zero wheel hijack)
-      const yEase = 1 - Math.pow(1 - 0.088, frameScale);
+      // Responsive scroll & pointer damping (native passive scroll, zero sluggish float)
+      const yEase = 1 - Math.pow(1 - 0.135, frameScale);
       const yDiff = targetY - sy;
       sy = Math.abs(yDiff) < 0.2 ? targetY : sy + yDiff * yEase;
 
@@ -1098,7 +1068,7 @@ export function LandingPage() {
       }
 
       // Hero headline, subtitle + CTAs settle cleanly & fade before colliding with navbar on scroll
-      const heroScrollFade = 1 - eOut(inv(0.005, 0.085, p));
+      const heroScrollFade = 1 - eOut(inv(0.01, 0.12, p));
       const subIntro = skipIntroMorph ? 1 : eOut(inv(morphEnd - 0.35, morphEnd + 0.2, introElapsed));
 
       if (heroHeadRef.current) {
@@ -1117,59 +1087,57 @@ export function LandingPage() {
         scrollCueRef.current.style.opacity = cueOp.toFixed(3);
       }
 
-      // --- ACT 2: CONTINUOUS CARD MORPH (FAN -> SCATTER -> PILE -> ROTATING WHEEL ARC) ---
-      const pScat = eInOut(inv(0.005, 0.1, p));
-      const pPile = eInOut(inv(0.22, 0.33, p));
-      const pArc = eGlide(inv(0.33, 0.43, p));
-      const pRot = eInOut(inv(0.43, 0.6, p));
-      const pSkyRaw = eInOut(inv(0.62, 0.74, p));
-      const pSpecYaw = inv(0.73, 0.88, p);
-      const pZoomRaw = Math.pow(inv(0.88, 0.975, p), 1.45);
+      // --- ACT 2: MINIMALIST EDITORIAL CURATION SHELF (DIRECT FAN -> HORIZONTAL GLIDE -> PORTAL) ---
+      const pToGallery = eInOut(inv(0.02, 0.18, p));
+      const pGlide = eInOut(inv(0.16, 0.44, p));
+      const pAct2Exit = eOut(inv(0.41, 0.51, p));
+      const pSkyRaw = eInOut(inv(0.46, 0.62, p));
+      const pSpecYaw = inv(0.62, 0.84, p);
+      const pZoomRaw = Math.pow(inv(0.84, 0.97, p), 1.45);
 
-      // Process Editorial Statement (upper safe band, zero overlap with pile or wheel)
+      // Process Editorial Statement (1:1 scroll-driven reveal, crisp typography with zero blur lag)
       const procEl = procRef.current;
       if (procEl) {
-        if (p > 0.085 && !procShown) {
-          procShown = true;
-          procT = now;
-        }
-        if (p < 0.045 && procShown) {
-          procShown = false;
-        }
-        const procVisOpacity = inv(0.055, 0.095, p) * (1 - inv(0.62, 0.67, p));
+        const procEnter = eOut(inv(0.07, 0.19, p));
+        const procExit = 1 - eOut(inv(0.40, 0.49, p));
+        const procVisOpacity = procEnter * procExit;
+        const procShiftY = (1 - procEnter) * 16 - (1 - procExit) * 14;
         procEl.style.opacity = procVisOpacity.toFixed(3);
+        procEl.style.transform = `translate3d(0, ${procShiftY.toFixed(1)}px, 0)`;
         procEl.style.pointerEvents = procVisOpacity > 0.45 ? 'auto' : 'none';
         setElementInert(procEl, procVisOpacity <= 0.45);
 
-        const pt = procShown ? (now - procT) / 1000 : -1;
+        if (procRailRef.current) {
+          procRailRef.current.style.transform = `scaleX(${clamp(0.18 + pGlide * 0.82, 0, 1).toFixed(4)})`;
+        }
+
+        const wordProgress = inv(0.07, 0.21, p);
         procWordRefs.current.forEach((wordEl, idx) => {
           if (!wordEl) return;
-          const q = eOut(inv(idx * 0.085, idx * 0.085 + 0.5, pt));
+          const start = idx * 0.055;
+          const q = eOut(inv(start, Math.min(1, start + 0.52), wordProgress));
           wordEl.style.opacity = q.toFixed(3);
-          wordEl.style.transform = `translate3d(0, ${((1 - q) * 0.35).toFixed(3)}em, 0)`;
-          wordEl.style.filter = `blur(${((1 - q) * 6).toFixed(2)}px)`;
+          wordEl.style.transform = `translate3d(0, ${((1 - q) * 0.18).toFixed(3)}em, 0)`;
+          wordEl.style.filter = '';
         });
         if (procDescRef.current) {
-          const qp = eOut(inv(0.55, 1.0, pt));
+          const qp = eOut(inv(0.11, 0.21, p));
           procDescRef.current.style.opacity = qp.toFixed(3);
-          procDescRef.current.style.transform = `translate3d(0, ${((1 - qp) * 10).toFixed(1)}px, 0)`;
+          procDescRef.current.style.transform = `translate3d(0, ${((1 - qp) * 8).toFixed(1)}px, 0)`;
         }
         if (procCtaRef.current) {
-          const qc = eOut(inv(0.68, 1.12, pt));
+          const qc = eOut(inv(0.13, 0.22, p));
           procCtaRef.current.style.opacity = qc.toFixed(3);
-          procCtaRef.current.style.transform = `translate3d(0, ${((1 - qc) * 10).toFixed(1)}px, 0)`;
+          procCtaRef.current.style.transform = `translate3d(0, ${((1 - qc) * 8).toFixed(1)}px, 0)`;
         }
       }
 
-      // Compute continuous poses + per-card physical inertia lag (only real live cards)
-      const rotSteps = -pRot * 3.2;
-      let cardLag = 0;
-
+      // Smooth direct morph from Hero Fan to Minimalist Horizontal Gallery Shelf
       for (let i = 0; i < cardCount; i += 1) {
         const cardEl = cardRefs.current[i];
         if (!cardEl) continue;
         const isHero = i < heroCardCount;
-        let fan: Pose = isHero ? fanPose(i) : [W * 0.5, Hh * 1.38, 0, 1, 0];
+        let fan: Pose = isHero ? fanPose(i) : [W * 0.5 + (i - (cardCount - 1) / 2) * cw * 1.1, Hh * 1.25, 0, 0.92, 0];
 
         if (isHero) {
           const ord = HERO_CARD_ORDER.indexOf(i as (typeof HERO_CARD_ORDER)[number]);
@@ -1177,7 +1145,7 @@ export function LandingPage() {
           const q = skipIntroMorph ? 1 : clamp((introElapsed - startAt) / 0.65, 0, 1);
           const e = eBack(q);
           // Calm ambient breathing + desktop cursor depth while sitting in Hero
-          const idleWeight = 1 - clamp(pScat * 2.5, 0, 1);
+          const idleWeight = 1 - clamp(pToGallery * 2.2, 0, 1);
           const floatY = Math.sin(timeSec * 1.2 + i * 1.05) * (mob ? 2.5 : 4) * idleWeight;
           const swayRot = Math.cos(timeSec * 0.9 + i * 1.05) * 0.45 * idleWeight;
           const depth = i === 2 || i === 3 ? 1 : i === 1 || i === 4 ? 0.65 : 0.38;
@@ -1193,30 +1161,14 @@ export function LandingPage() {
           ];
         }
 
-        let pose: Pose = mixPose(fan, scatPose(i), pScat);
-        if (pPile > 0) pose = mixPose(pose, pilePose(i), pPile);
-        if (pArc > 0) {
-          const aPose = arcPose(i, rotSteps);
-          pose = mixPose(pose, aPose, pArc);
-          pose[4] = pArc >= 1 ? aPose[4] : lerp(pose[4], 1, pArc);
-        }
-        if (pPile > 0 && i >= heroCardCount && pArc === 0) {
-          pose[4] = Math.max(pose[4], pPile);
-        }
+        const gallery = galleryPose(i, pGlide, pAct2Exit);
+        const pose: Pose = pToGallery > 0 ? mixPose(fan, gallery, pToGallery) : fan;
 
         const prev = cardPoses[i];
-        if (prev) {
-          cardLag = Math.max(
-            cardLag,
-            Math.hypot(prev[0] - pose[0], prev[1] - pose[1]),
-            Math.abs(prev[2] - pose[2]) * 3,
-          );
-        }
-
         if (!prev || p < 0.0005) {
           cardPoses[i] = [...pose];
         } else {
-          const weight = 0.068 + (i % 4) * 0.011;
+          const weight = 0.14 + (i % 4) * 0.012;
           const kDamp = 1 - Math.pow(1 - weight, frameScale);
           cardPoses[i] = [
             prev[0] + (pose[0] - prev[0]) * kDamp,
@@ -1228,7 +1180,7 @@ export function LandingPage() {
         }
 
         const settled = cardPoses[i] ?? pose;
-        const hiddenByPortal = skyP > 0.7;
+        const hiddenByPortal = skyP > 0.65;
         const cardVisible = settled[4] > 0.25 && !hiddenByPortal;
         cardEl.style.opacity = settled[4].toFixed(3);
         cardEl.style.transform = `translate3d(${settled[0].toFixed(1)}px, ${settled[1].toFixed(1)}px, 0) rotate(${settled[2].toFixed(2)}deg) scale(${settled[3].toFixed(3)})`;
@@ -1236,10 +1188,8 @@ export function LandingPage() {
       }
 
       // --- ACT 3: EXPANDING CENTER PORTAL -> FLOATING 3D SPECIMEN -> OBSIDIAN PUSH-IN ---
-      const arcSettled = pRot >= 0.99 && cardLag < 10;
-      const skyTarget = arcSettled || pSkyRaw > 0.15 ? pSkyRaw : 0;
-      const skyDamp = 1 - Math.pow(1 - 0.11, frameScale);
-      skyP += Math.abs(skyTarget - skyP) < 0.002 ? skyTarget - skyP : (skyTarget - skyP) * skyDamp;
+      const skyDamp = 1 - Math.pow(1 - 0.16, frameScale);
+      skyP += Math.abs(pSkyRaw - skyP) < 0.002 ? pSkyRaw - skyP : (pSkyRaw - skyP) * skyDamp;
 
       const portalEl = portalRef.current;
       if (portalEl) {
@@ -1551,8 +1501,8 @@ export function LandingPage() {
       const sLen = Math.max(0, (storyEl?.offsetHeight ?? 0) - (window.innerHeight || 800));
       const targetMap = {
         top: 0,
-        curation: Math.round(sTop + sLen * 0.16),
-        showcase: Math.round(sTop + sLen * 0.77),
+        curation: Math.round(sTop + sLen * 0.24),
+        showcase: Math.round(sTop + sLen * 0.66),
         manifesto: (manEl?.offsetTop ?? 0) + 12,
       };
       window.scrollTo({
@@ -1773,7 +1723,7 @@ export function LandingPage() {
           tabIndex={-1}
           onPointerMove={handleHeroPointerMove}
           onPointerLeave={handleHeroPointerLeave}
-          className={`relative focus:outline-none ${isStaticMode ? 'h-auto' : 'h-[460vh] sm:h-[680vh] motion-reduce:h-auto'
+          className={`relative focus:outline-none ${isStaticMode ? 'h-auto' : 'h-[300vh] sm:h-[380vh] motion-reduce:h-auto'
             }`}
         >
           {/* Act 1 Hero Layer: cohesive editorial stack scrolling upward 1:1 above the pinned stage */}
@@ -1973,17 +1923,28 @@ export function LandingPage() {
               : 'sticky top-0 h-[100svh] overflow-hidden motion-reduce:relative motion-reduce:h-auto motion-reduce:overflow-visible'
               }`}
           >
-            {/* Act 2 Editorial Process Statement (Upper Safe Band: never collides with lower card pile or wheel) */}
+            {/* Act 2 Minimalist Editorial Curation Header (scroll-synced above the horizontal atelier shelf) */}
             <div
               ref={procRef}
               id="curation"
               tabIndex={-1}
-              className={`z-10 mx-auto max-w-3xl px-5 text-center focus:outline-none ${isStaticMode
-                ? 'relative top-0 py-16 opacity-100 pointer-events-auto'
-                : 'pointer-events-none absolute inset-x-0 top-[84px] opacity-0 sm:top-[12%] motion-reduce:relative motion-reduce:top-0 motion-reduce:py-20 motion-reduce:opacity-100 motion-reduce:pointer-events-auto'
+              className={`z-10 mx-auto max-w-2xl px-5 text-center will-change-[transform,opacity] focus:outline-none ${isStaticMode
+                ? 'relative top-0 py-14 opacity-100 pointer-events-auto'
+                : 'pointer-events-none absolute inset-x-0 top-[78px] opacity-0 sm:top-[10.5%] motion-reduce:relative motion-reduce:top-0 motion-reduce:py-16 motion-reduce:opacity-100 motion-reduce:pointer-events-auto'
                 }`}
             >
-              <h2 className="font-display-serif text-[length:var(--lp-pfs,36px)] font-normal leading-[1.14] tracking-[-0.025em] text-[#18181B] dark:text-[#F4F4F5]">
+              {/* Whisper-thin scroll progress hairline for Act 2 shelf glide */}
+              <div
+                aria-hidden="true"
+                className="mx-auto mb-4 h-[1.5px] w-12 overflow-hidden rounded-full bg-[#18181B]/[0.1] dark:bg-white/[0.12]"
+              >
+                <span
+                  ref={procRailRef}
+                  className="block h-full w-full origin-left bg-[#18181B]/70 will-change-transform dark:bg-[#F4F4F5]/75"
+                />
+              </div>
+
+              <h2 className="font-display-serif text-[length:var(--lp-pfs,36px)] font-normal leading-[1.12] tracking-[-0.025em] text-[#18181B] dark:text-[#F4F4F5]">
                 <span
                   ref={(el) => {
                     procWordRefs.current[0] = el;
@@ -2010,7 +1971,7 @@ export function LandingPage() {
                     >
                       <span
                         aria-hidden="true"
-                        className="isolate mx-[0.12em] inline-flex h-[0.94em] w-[1.14em] items-center justify-center overflow-hidden rounded-[0.2em] border border-[#18181B]/10 bg-[#F2EFE9] p-[0.07em] align-[-0.14em] shadow-[0_6px_14px_rgba(24,24,27,0.12)]"
+                        className="isolate mx-[0.1em] inline-flex h-[0.9em] w-[1.08em] items-center justify-center overflow-hidden rounded-[0.22em] bg-[#EFECE6] p-[0.06em] align-[-0.13em] ring-1 ring-inset ring-[#18181B]/[0.08] dark:ring-white/[0.14]"
                       >
                         <img
                           src={leadSpecimenItem.image}
@@ -2078,22 +2039,17 @@ export function LandingPage() {
 
               <p
                 ref={procDescRef}
-                className="mx-auto mt-3.5 max-w-md text-balance text-xs leading-relaxed text-[#52525B] sm:mt-4 sm:text-sm dark:text-[#A1A1AA]"
+                className="mx-auto mt-3 max-w-md text-balance text-xs leading-relaxed text-[#52525B] sm:mt-3.5 sm:text-sm dark:text-[#A1A1AA]"
               >
                 {t('landing.procDesc')}
               </p>
 
-              <div ref={procCtaRef} className="mt-5">
+              <div ref={procCtaRef} className="mt-4 sm:mt-5">
                 <Link
                   to="/products"
-                  className="group/btn inline-flex min-h-[44px] items-center gap-2 rounded-[10px] bg-[#18181B] px-5 text-xs font-medium text-white transition-[background-color,transform] duration-200 hover:bg-[#27272A] active:scale-[0.98] sm:text-sm dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-[#18181B] px-5 text-xs font-medium text-white transition-[background-color,transform] duration-200 hover:bg-[#27272A] active:scale-[0.98] sm:text-sm dark:bg-[#F4F4F5] dark:text-[#0B0B0D] dark:hover:bg-white"
                 >
                   <span>{t('landing.procCta')}</span>
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover/btn:translate-x-0.5"
-                    strokeWidth={1.6}
-                    aria-hidden="true"
-                  />
                 </Link>
               </div>
             </div>
@@ -2131,7 +2087,7 @@ export function LandingPage() {
                       to={`/products/${card.slug}`}
                       className="group block h-full w-full rounded-[14px]"
                     >
-                      <div className="flex h-full w-full flex-col overflow-hidden rounded-[14px] border border-[#E4DFD6] bg-white p-1.5 shadow-[0_14px_32px_-16px_rgba(24,24,27,0.18)] transition-[transform,border-color,box-shadow] duration-300 group-hover:scale-[1.03] group-hover:border-[#C9C2B6] sm:p-2 dark:border-white/[0.12] dark:bg-[#16161C] dark:shadow-[0_18px_40px_-14px_rgba(0,0,0,0.62)] dark:group-hover:border-white/25">
+                      <div className="flex h-full w-full flex-col overflow-hidden rounded-[14px] border border-[#E4DFD6] bg-white p-1.5 shadow-none transition-[transform,border-color,box-shadow] duration-300 group-hover:scale-[1.03] group-hover:border-[#C9C2B6] group-hover:shadow-[0_14px_28px_-16px_rgba(24,24,27,0.18)] group-focus-visible:shadow-[0_14px_28px_-16px_rgba(24,24,27,0.18)] sm:p-2 dark:border-white/[0.12] dark:bg-[#16161C] dark:group-hover:border-white/25 dark:group-hover:shadow-[0_16px_32px_-14px_rgba(0,0,0,0.55)] dark:group-focus-visible:shadow-[0_16px_32px_-14px_rgba(0,0,0,0.55)]">
                         <div
                           className={`isolate relative w-full overflow-hidden rounded-[9px] bg-[#F2EFE9] ring-1 ring-inset ring-[#18181B]/[0.05] ${isStaticMode
                             ? 'aspect-[4/5]'

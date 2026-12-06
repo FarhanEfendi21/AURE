@@ -476,5 +476,15 @@ describe('LandingPage — Editorial Kinetic Entry', () => {
     expect(container.querySelector('[data-motion-paused="true"]')).not.toBeNull();
     expect(document.getElementById('curation')?.hasAttribute('inert')).toBe(false);
     expect(document.getElementById('showcase')?.hasAttribute('inert')).toBe(false);
+
+    // R-08: Act 2 secondary CTA has no redundant arrow icon; R-12: shelf cards rest flat until hover/focus
+    const curationSection = document.getElementById('curation');
+    const curationCta = curationSection?.querySelector('a[href="/products"]');
+    expect(curationCta).not.toBeNull();
+    expect(curationCta?.querySelector('svg')).toBeNull();
+
+    const shelfCardSurface = container.querySelector('a[href="/products/overshirt-katun"] > div');
+    expect(shelfCardSurface?.className).toContain('shadow-none');
+    expect(shelfCardSurface?.className).toContain('group-hover:shadow-');
   });
 });
